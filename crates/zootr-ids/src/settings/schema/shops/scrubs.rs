@@ -1,7 +1,7 @@
 //! The Scrubs section: what Business Scrubs sell and ask.
 
 use crate::prices::Seller;
-use crate::settings::{self, Place, Role, Scrubs, Setting, SettingDef, place, schema};
+use crate::settings::{Place, Role, Scrubs, Setting, SettingDef, place, schema};
 
 use super::{SHOPS_GROUP, price_block};
 
@@ -14,7 +14,7 @@ pub(crate) const SCRUBS_PLACE: Place = place::rows(
 
 pub(super) fn defs() -> Vec<SettingDef> {
     let mut defs = vec![schema::base(
-        settings::choice(
+        schema::choice(
             Setting::Scrubs,
             SCRUBS_PLACE,
             "Business Scrubs",

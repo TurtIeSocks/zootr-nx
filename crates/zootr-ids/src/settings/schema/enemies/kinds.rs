@@ -1,6 +1,6 @@
 //! The Enemy Kinds checklist: the kinds Shuffled enemies draw from.
 
-use crate::settings::{self, Enemies, Kind, Place, Requires, Role, SettingDef, place};
+use crate::settings::{self, Enemies, Kind, Place, Requires, Role, SettingDef, place, schema};
 
 use super::{ENEMIES_GROUP, ENEMY_KINDS};
 
@@ -17,8 +17,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
     ENEMY_KINDS
         .iter()
         .map(|&(id, label)| {
-            let def = settings::toggle(id, ENEMY_KINDS_PLACE, label, ENEMY_KINDS_PLACE.about);
-            settings::experimental(settings::any_of(
+            let def = schema::toggle(id, ENEMY_KINDS_PLACE, label, ENEMY_KINDS_PLACE.about);
+            schema::experimental(settings::any_of(
                 &[shuffled()],
                 SettingDef {
                     kind: Kind::Toggle { default: true },

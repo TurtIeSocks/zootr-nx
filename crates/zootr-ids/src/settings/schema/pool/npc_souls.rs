@@ -1,7 +1,7 @@
 //! The NPC Souls section: whose souls are in the pool. Which people each
 //! toggle covers is `npcs`'.
 
-use crate::settings::{self, Place, Role, Setting, SettingDef, place};
+use crate::settings::{Place, Role, Setting, SettingDef, place, schema};
 
 use super::POOL_GROUP;
 
@@ -14,31 +14,31 @@ pub const NPC_SOULS_PLACE: Place = place::rows(
 
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
-        settings::toggle(
+        schema::toggle(
             Setting::NpcSoulsStory,
             NPC_SOULS_PLACE,
             "NPC Souls: Story",
             "Saria, Darunia, Ruto, Nabooru, Zelda, Sheik, Impa, the Great Fairies, Mido, King Zora, Talon, Malon and the windmill man",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::NpcSoulsQuests,
             NPC_SOULS_PLACE,
             "NPC Souls: Quests",
             "The Happy Mask Salesman, the Poe collector, Grog, Fado, the carpenters' boss, Biggoron, the lake scientist, the rolling Goron, the Skull Kids, the frogs, Anju, Ingo, the man on the roof, the dog lady, the Skulltula family, the running man, Link the Goron, Pierre and Bonooru",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::NpcSoulsGames,
             NPC_SOULS_PLACE,
             "NPC Souls: Games",
             "The shooting gallery man, the Bombchu Bowling lady, the Treasure Chest Shop's man, the diving game Zora, Dampé, the horseback archery Gerudo and the fishing pond's owner",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::NpcSoulsMerchants,
             NPC_SOULS_PLACE,
             "NPC Souls: Merchants",
             "The Kokiri, potion, bazaar, Goron, Zora and Bombchu shopkeepers, the bean seller, the carpet seller, Medigoron, Granny, the beggar and the Business Scrubs",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::NpcSoulsOthers,
             NPC_SOULS_PLACE,
             "NPC Souls: Everyone Else",

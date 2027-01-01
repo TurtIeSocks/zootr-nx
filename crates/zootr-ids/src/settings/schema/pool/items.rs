@@ -15,14 +15,14 @@ pub(crate) const POOL_PLACE: Place = place::rows(
 
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
-        settings::toggle(
+        schema::toggle(
             Setting::ProgressiveItems,
             POOL_PLACE,
             "Progressive Items",
             "Upgrade chests and gifts give the next level Link doesn't have: Hookshot then Longshot, the Goron Bracelet then Silver and Gold Gauntlets, Silver then Gold Scale, Fairy Ocarina then Time, and each bag, quiver and wallet up a size",
         ),
         schema::base(
-            settings::choice(
+            schema::choice(
                 Setting::Bombchus,
                 POOL_PLACE,
                 "Bombchus",
@@ -32,13 +32,13 @@ pub(super) fn defs() -> Vec<SettingDef> {
             Bombchus::BombBag,
         )
         .all_at(Bombchus::Bag),
-        settings::toggle(
+        schema::toggle(
             Setting::ShuffleMasks,
             POOL_PLACE,
             "Masks",
             "The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop is sold out, its keeper gone. Off, the shop lends them in order, as in the game",
         ),
-        settings::choice(
+        schema::choice(
             Setting::IceTraps,
             POOL_PLACE,
             "Ice Traps",
@@ -48,7 +48,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         .all_at(IceTraps::Some),
         settings::unless(
             IceTraps::Off,
-            settings::choice(
+            schema::choice(
                 Setting::IceTrapNames,
                 POOL_PLACE,
                 "Ice Trap Names",

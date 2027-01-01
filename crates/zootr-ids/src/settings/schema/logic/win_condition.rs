@@ -17,7 +17,7 @@ pub(crate) const WIN_CONDITION_PLACE: Place = place::rows(
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
         schema::base(
-            settings::choice(
+            schema::choice(
                 Setting::WinCondition,
                 WIN_CONDITION_PLACE,
                 "Win Condition",
@@ -28,7 +28,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         ),
         settings::any_of(
             &[Requires::is(WinCondition::TriforceHunt)],
-            settings::number(
+            schema::number(
                 Setting::TriforcePieces,
                 WIN_CONDITION_PLACE,
                 "Triforce Pieces",
@@ -39,7 +39,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         ),
         settings::any_of(
             &[Requires::is(WinCondition::TriforceHunt)],
-            settings::number(
+            schema::number(
                 Setting::TriforcePiecesNeeded,
                 WIN_CONDITION_PLACE,
                 "Triforce Pieces Needed",
@@ -49,7 +49,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
             ),
         ),
         schema::base(
-            settings::choice(
+            schema::choice(
                 Setting::RainbowBridge,
                 WIN_CONDITION_PLACE,
                 "Rainbow Bridge",
@@ -60,7 +60,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         ),
         settings::any_of(
             &[Requires::is(Bridge::Custom)],
-            settings::goal(
+            schema::goal(
                 Setting::BridgeGoal,
                 WIN_CONDITION_PLACE,
                 "Bridge Goal",
@@ -69,7 +69,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
             ),
         ),
         schema::base(
-            settings::choice(
+            schema::choice(
                 Setting::GanonsTrials,
                 WIN_CONDITION_PLACE,
                 "Ganon's Trials",
@@ -81,7 +81,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         .all_at(Trials::Done),
         settings::any_of(
             &[Requires::is(Trials::Number)],
-            settings::number(
+            schema::number(
                 Setting::GanonsTrialsCount,
                 WIN_CONDITION_PLACE,
                 "Trials Standing",
@@ -90,14 +90,14 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 3,
             ),
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::TrialsNeedMedallions,
             WIN_CONDITION_PLACE,
             "Trials Need Medallions",
             "Each trial's door in Ganon's Castle is barred until Link holds that trial's medallion. A at the bars says which medallion opens them and where it waits. With the Rainbow Bridge on six medallions this adds nothing, since Link has them all by then. Off, the trials are open from the lobby, as in the game",
         ),
         schema::base(
-            settings::choice(
+            schema::choice(
                 Setting::GanonsBossKey,
                 WIN_CONDITION_PLACE,
                 "Ganon's Boss Key",
@@ -108,7 +108,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         ),
         settings::any_of(
             &[Requires::is(GanonsBossKey::Custom)],
-            settings::goal(
+            schema::goal(
                 Setting::GanonsBossKeyGoal,
                 WIN_CONDITION_PLACE,
                 "Ganon's Boss Key Goal",

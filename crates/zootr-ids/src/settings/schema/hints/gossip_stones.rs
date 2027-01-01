@@ -2,7 +2,7 @@
 
 use crate::settings::{
     self, DungeonEntrances, HintClarity, HintDistribution, Place, Requires, Role, Setting,
-    SettingDef, StoneHints, place,
+    SettingDef, StoneHints, place, schema,
 };
 
 use super::HINTS_GROUP;
@@ -16,7 +16,7 @@ pub(crate) const GOSSIP_STONES_PLACE: Place = place::rows(
 
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
-        settings::choice(
+        schema::choice(
             Setting::Hints,
             GOSSIP_STONES_PLACE,
             "Gossip Stone Hints",
@@ -26,7 +26,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         .all_at(StoneHints::Always),
         settings::unless(
             StoneHints::Off,
-            settings::choice(
+            schema::choice(
                 Setting::HintDistribution,
                 GOSSIP_STONES_PLACE,
                 "Hint Distribution",
@@ -36,7 +36,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         ),
         settings::unless(
             StoneHints::Off,
-            settings::choice(
+            schema::choice(
                 Setting::HintClarity,
                 GOSSIP_STONES_PLACE,
                 "Hint Clarity",
@@ -47,7 +47,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         // The distribution waits on the stones speaking, so this does too.
         settings::unless(
             HintDistribution::TheWay,
-            settings::number(
+            schema::number(
                 Setting::BarrenHints,
                 GOSSIP_STONES_PLACE,
                 "Barren Hints",
@@ -63,7 +63,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
                     Requires::not(DungeonEntrances::Off),
                     Requires::on(Setting::ShuffleOverworldEntrances),
                 ],
-                settings::number(
+                schema::number(
                     Setting::EntranceHints,
                     GOSSIP_STONES_PLACE,
                     "Entrance Hints",

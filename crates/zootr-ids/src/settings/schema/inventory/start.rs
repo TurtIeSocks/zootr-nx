@@ -1,8 +1,7 @@
 //! The Starting Inventory section: what a new game starts with.
 
 use crate::settings::{
-    self, DungeonRewards, Kind, LinksPocket, Place, Requires, Role, Setting, SettingDef, place,
-    schema,
+    DungeonRewards, Kind, LinksPocket, Place, Requires, Role, Setting, SettingDef, place, schema,
 };
 
 use super::INVENTORY_GROUP;
@@ -24,7 +23,7 @@ fn start_def() -> SettingDef {
         kind: Kind::Inventory {
             default: crate::starting::Start::default(),
         },
-        ..settings::toggle(
+        ..schema::toggle(
             Setting::StartInventory,
             START_PLACE,
             "Starting Inventory",
@@ -36,7 +35,7 @@ fn start_def() -> SettingDef {
 /// Link's Pocket, whose picks of a reward wait until the rewards move.
 fn pocket_def() -> SettingDef {
     let def = schema::base(
-        settings::choice(
+        schema::choice(
             Setting::LinksPocket,
             START_PLACE,
             "Link's Pocket",

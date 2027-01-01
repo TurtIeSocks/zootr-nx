@@ -1,7 +1,7 @@
 //! The Logic section: how items are placed and where Link's story starts.
 
 use crate::settings::{
-    self, AdultStory, ChildStory, Logic, Place, Role, Setting, SettingDef, StartingAge, place,
+    AdultStory, ChildStory, Logic, Place, Role, Setting, SettingDef, StartingAge, place, schema,
 };
 
 use super::LOGIC_GROUP;
@@ -15,15 +15,15 @@ pub(crate) const LOGIC_PLACE: Place = place::rows(
 
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
-        settings::choice(
+        schema::choice(
             Setting::Logic,
             LOGIC_PLACE,
             "Logic",
             "Glitchless places each item where Link can reach it without that item, so a seed can always be beaten. No logic places items anywhere, so a seed may not be",
             Logic::label,
         ),
-        settings::forcing(
-            settings::choice(
+        schema::forcing(
+            schema::choice(
                 Setting::StartingAge,
                 LOGIC_PLACE,
                 "Starting Age",
@@ -32,20 +32,20 @@ pub(super) fn defs() -> Vec<SettingDef> {
             ),
             StartingAge::forces,
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::RedeadsNeedSunsSong,
             LOGIC_PLACE,
             "ReDeads Need Sun's Song",
             "Logic asks for the Sun's Song, and an ocarina to play it on, before it sends Link into a room or grave with ReDeads or Gibdos: the song freezes them. The ReDeads out in the open, as in the ruined Market, ask for nothing. Off, logic expects him past them all without it",
         ),
-        settings::choice(
+        schema::choice(
             Setting::ChildStoryNeeds,
             LOGIC_PLACE,
             "Child Story Needs",
             "What brings Zelda's escape over the drawbridge once Link has met her, and with it the gifts in the moat that open a Closed Door of Time. Bosses: Gohma, King Dodongo and Barinade beaten, in any order. Stones: the three Spiritual Stones held, wherever he found them",
             ChildStory::label,
         ),
-        settings::choice(
+        schema::choice(
             Setting::AdultStoryNeeds,
             LOGIC_PLACE,
             "Adult Story Needs",

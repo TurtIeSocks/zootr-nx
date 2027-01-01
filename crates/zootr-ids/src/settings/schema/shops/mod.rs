@@ -4,7 +4,7 @@
 use zootr_game::worded::Worded;
 
 use crate::prices::{MOST, Mode, Part, Seller};
-use crate::settings::{self, Beans, Pick, Place, Requires, Scrubs, Setting, SettingDef};
+use crate::settings::{self, Beans, Pick, Place, Requires, Scrubs, Setting, SettingDef, schema};
 
 mod great_fairies;
 mod merchants;
@@ -78,11 +78,11 @@ pub(super) fn price_block(seller: Seller) -> Vec<SettingDef> {
     let id = |part| seller.id(part);
     let at = |mode: Mode| Requires::is(Pick(id(Part::Mode), mode.word()));
     let price = |part, label, description, default| {
-        settings::number(id(part), place, label, description, (0, MOST, 5), default)
+        schema::number(id(part), place, label, description, (0, MOST, 5), default)
     };
-    let mode = settings::choice(id(Part::Mode), place, label, description, Mode::label);
+    let mode = schema::choice(id(Part::Mode), place, label, description, Mode::label);
     let mut block = vec![
-        settings::any_of(sells, settings::starting_at(mode, default)),
+        settings::any_of(sells, schema::starting_at(mode, default)),
         settings::any_of(
             &[at(Mode::Fixed)],
             price(Part::Fixed, "Fixed Price", "What every check asks", 40),
@@ -102,7 +102,7 @@ pub(super) fn price_block(seller: Seller) -> Vec<SettingDef> {
         ),
     ];
     for (part, (label, description)) in Part::WEIGHTS.into_iter().zip(WEIGHTS) {
-        let weight = settings::number(id(part), place, label, description, (0, 100, 1), 25);
+        let weight = schema::number(id(part), place, label, description, (0, 100, 1), 25);
         block.push(settings::any_of(&[at(Mode::ByWallet)], weight));
     }
     let rolled: Vec<Requires> = (Mode::ALL.iter())
@@ -111,7 +111,7 @@ pub(super) fn price_block(seller: Seller) -> Vec<SettingDef> {
         .collect();
     block.push(settings::any_of(
         &rolled,
-        settings::toggle(
+        schema::toggle(
             id(Part::Affordable),
             place,
             "Affordable",

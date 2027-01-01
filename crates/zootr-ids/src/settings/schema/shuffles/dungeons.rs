@@ -18,7 +18,7 @@ pub(crate) const DUNGEONS_PLACE: Place = place::rows(
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
         schema::base(
-            settings::choice(
+            schema::choice(
                 Setting::DungeonRewards,
                 DUNGEONS_PLACE,
                 "Dungeon Rewards",
@@ -28,7 +28,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
             DungeonRewards::Vanilla,
         )
         .all_at(DungeonRewards::Anywhere),
-        settings::choice(
+        schema::choice(
             Setting::MapsCompasses,
             DUNGEONS_PLACE,
             "Maps and Compasses",
@@ -36,14 +36,14 @@ pub(super) fn defs() -> Vec<SettingDef> {
             MapsCompasses::label,
         )
         .all_at(MapsCompasses::Anywhere),
-        settings::toggle(
+        schema::toggle(
             Setting::BossHearts,
             DUNGEONS_PLACE,
             "Boss Heart Containers",
             "The heart container each of the eight bosses leaves behind is a check",
         ),
         schema::picks_need(
-            settings::choice(
+            schema::choice(
                 Setting::Keys,
                 DUNGEONS_PLACE,
                 "Small Keys",
@@ -57,7 +57,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         key_rings_def(),
         settings::any_of(
             &[KeyRings::Off, KeyRings::Random].map(Requires::is),
-            settings::toggle(
+            schema::toggle(
                 Setting::SpareSmallKeys,
                 DUNGEONS_PLACE,
                 "Spare Small Keys",
@@ -67,7 +67,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         boss_keys_def(),
         settings::unless(
             GerudoFortress::Freed,
-            settings::choice(
+            schema::choice(
                 Setting::FortressKeys,
                 DUNGEONS_PLACE,
                 "Fortress Keys",
@@ -77,7 +77,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         )
         .all_at(FortressKeys::Singles),
         schema::base(
-            settings::choice(
+            schema::choice(
                 Setting::SilverRupees,
                 DUNGEONS_PLACE,
                 "Silver Rupees",
@@ -95,7 +95,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
 fn key_rings_def() -> SettingDef {
     let shuffled = [DungeonKeys::OwnDungeon, DungeonKeys::Anywhere].map(Requires::is);
     let def = schema::base(
-        settings::choice(
+        schema::choice(
             Setting::KeyRings,
             DUNGEONS_PLACE,
             "Key Rings",
@@ -113,7 +113,7 @@ fn key_rings_def() -> SettingDef {
 /// chests to land in.
 fn boss_keys_def() -> SettingDef {
     let def = schema::base(
-        settings::choice(
+        schema::choice(
             Setting::BossKeys,
             DUNGEONS_PLACE,
             "Boss Keys",

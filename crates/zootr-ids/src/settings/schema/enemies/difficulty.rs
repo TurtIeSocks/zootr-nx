@@ -1,6 +1,6 @@
 //! The Difficulty section: how hard the fights are.
 
-use crate::settings::{self, Percent, Place, Role, Setting, SettingDef, place};
+use crate::settings::{Percent, Place, Role, Setting, SettingDef, place, schema};
 
 use super::ENEMIES_GROUP;
 
@@ -15,7 +15,7 @@ pub(crate) const DIFFICULTY_PLACE: Place = place::rows(
 pub(super) fn defs() -> Vec<SettingDef> {
     let percent = |id, label, description, range| {
         let vanilla = Percent::VANILLA.0;
-        settings::experimental(settings::number(
+        schema::experimental(schema::number(
             id,
             DIFFICULTY_PLACE,
             label,
@@ -25,7 +25,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         ))
     };
     vec![
-        settings::experimental(settings::toggle(
+        schema::experimental(schema::toggle(
             Setting::OneHitKo,
             DIFFICULTY_PLACE,
             "One-Hit KO",

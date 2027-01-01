@@ -16,7 +16,7 @@ pub(crate) const MERCHANTS_PLACE: Place = place::rows(
 
 pub(super) fn defs() -> Vec<SettingDef> {
     let mut defs = vec![
-        settings::toggle(
+        schema::toggle(
             Setting::Merchants,
             MERCHANTS_PLACE,
             "Merchants",
@@ -24,7 +24,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         ),
         settings::requires(
             Setting::Merchants,
-            settings::toggle(
+            schema::toggle(
                 Setting::EarlyGranny,
                 MERCHANTS_PLACE,
                 "Early Granny's Shop",
@@ -32,7 +32,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
             ),
         ),
         schema::base(
-            settings::choice(
+            schema::choice(
                 Setting::Beans,
                 MERCHANTS_PLACE,
                 "Beans",
@@ -47,7 +47,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 Requires::not(Beans::Vanilla),
                 Requires::holds(Item::MagicBeans),
             ],
-            settings::toggle(
+            schema::toggle(
                 Setting::PlantBeans,
                 MERCHANTS_PLACE,
                 "Plant Beans",

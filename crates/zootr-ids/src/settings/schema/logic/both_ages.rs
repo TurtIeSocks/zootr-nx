@@ -1,7 +1,7 @@
 //! The Both Ages section: a toggle for each item only one Link can use. What
 //! each one opens is `ageless`'s.
 
-use crate::settings::{self, Place, Role, Setting, SettingDef, place};
+use crate::settings::{Place, Role, Setting, SettingDef, place, schema};
 
 use super::LOGIC_GROUP;
 
@@ -15,7 +15,7 @@ pub const BOTH_AGES_PLACE: Place = place::rows(
 /// Every Both Ages toggle, in the order the app shows them. The Hylian
 /// Shield and Blue Fire have none: the game lets both ages use them.
 pub(super) fn defs() -> Vec<SettingDef> {
-    let both = |id, label, about| settings::toggle(id, BOTH_AGES_PLACE, label, about);
+    let both = |id, label, about| schema::toggle(id, BOTH_AGES_PLACE, label, about);
     vec![
         both(
             Setting::BothAgesKokiriSword,

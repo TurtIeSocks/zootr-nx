@@ -59,8 +59,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
     let shuffled = || Requires::not(Enemies::Vanilla);
     // Not ready for players yet: the app shows them with developer tools.
     vec![
-        settings::experimental(schema::base(
-            settings::choice(
+        schema::experimental(schema::base(
+            schema::choice(
                 Setting::Enemies,
                 ENEMIES_PLACE,
                 "Shuffle Enemies",
@@ -70,9 +70,9 @@ pub(super) fn defs() -> Vec<SettingDef> {
             Enemies::Vanilla,
         ))
         .all_at(Enemies::Shuffled),
-        settings::experimental(settings::any_of(
+        schema::experimental(settings::any_of(
             &[shuffled()],
-            settings::choice(
+            schema::choice(
                 Setting::EnemyOdds,
                 ENEMIES_PLACE,
                 "Enemy Odds",

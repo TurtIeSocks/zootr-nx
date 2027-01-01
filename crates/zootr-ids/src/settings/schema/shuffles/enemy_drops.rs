@@ -1,6 +1,6 @@
 //! The Enemy Drops section: whose first defeat gives a check.
 
-use crate::settings::{self, Place, Role, Setting, SettingDef, place};
+use crate::settings::{Place, Role, Setting, SettingDef, place, schema};
 
 use super::SHUFFLES_GROUP;
 
@@ -13,19 +13,19 @@ pub(crate) const ENEMY_DROPS_PLACE: Place = place::rows(
 
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
-        settings::toggle(
+        schema::toggle(
             Setting::EnemyDropsSmall,
             ENEMY_DROPS_PLACE,
             "Enemy Drops: Small",
             "Baby Dodongos, Baris, Biris, Bubbles, Deku Babas, Guays, Keese, Leevers, Mad Scrubs, Octoroks, Parasitic Tentacles, Poes (but not Big Poes), Shaboms, Shell Blades, Skulltulas, Skullwalltulas, Spikes, Stingers, Tailpasarans and Tektites",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::EnemyDropsTough,
             ENEMY_DROPS_PLACE,
             "Enemy Drops: Tough",
             "Anubises, Armos, Beamos, Dinolfos, Dodongos, Floormasters, Freezards, Gibdos, Iron Knuckles, Like Likes, Lizalfos, Moblins, Peahats, ReDeads, Stalfos, Torch Slugs, Wallmasters and Wolfos",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::EnemyDropsMiniBosses,
             ENEMY_DROPS_PLACE,
             "Enemy Drops: Mini-Bosses",

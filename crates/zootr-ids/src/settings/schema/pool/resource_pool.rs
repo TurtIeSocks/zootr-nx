@@ -2,7 +2,7 @@
 
 use crate::settings::{
     self, Brings, FILLERS, Fillers, PACKS, Pick, Place, Requires, Role, Setting, SettingDef, Sizes,
-    StandInRupee, UnusableAmmo, place,
+    StandInRupee, UnusableAmmo, place, schema,
 };
 
 use super::POOL_GROUP;
@@ -16,7 +16,7 @@ pub(crate) const RESOURCE_POOL_PLACE: Place = place::rows(
 
 /// What a randomizer's checks hold.
 pub(super) fn defs() -> Vec<SettingDef> {
-    let mut all = vec![settings::in_randomizer(settings::choice(
+    let mut all = vec![settings::in_randomizer(schema::choice(
         Setting::PackSizes,
         RESOURCE_POOL_PLACE,
         "Pack Sizes",
@@ -25,21 +25,21 @@ pub(super) fn defs() -> Vec<SettingDef> {
     ))];
     all.extend(custom_packs());
     all.extend([
-        settings::in_randomizer(settings::choice(
+        settings::in_randomizer(schema::choice(
             Setting::UnusableAmmo,
             RESOURCE_POOL_PLACE,
             "Unusable Ammo Gives",
             "What a check gives while it holds ammo Link can't use yet. As Needed gives the supply he's lowest on, or the Stand-in Rupee with him full on them all. Rupees always gives the Stand-in Rupee",
             UnusableAmmo::label,
         )),
-        settings::in_randomizer(settings::choice(
+        settings::in_randomizer(schema::choice(
             Setting::StandInRupee,
             RESOURCE_POOL_PLACE,
             "Stand-in Rupee",
             "The rupee that stands in for ammo Link can't use yet",
             StandInRupee::label,
         )),
-        settings::in_randomizer(settings::number(
+        settings::in_randomizer(schema::number(
             Setting::RupeesForAmmo,
             RESOURCE_POOL_PLACE,
             "Rupees Traded for Ammo",
@@ -73,7 +73,7 @@ fn custom_packs() -> impl Iterator<Item = SettingDef> {
     rows.map(|((id, (label, description)), ammo)| {
         settings::any_of(
             &[Requires::is(Pick(Setting::PackSizes, Sizes::Custom.word()))],
-            settings::number(
+            schema::number(
                 id,
                 RESOURCE_POOL_PLACE,
                 label,
@@ -121,8 +121,8 @@ fn fillers() -> impl Iterator<Item = SettingDef> {
     ];
     let rows = FILLERS.into_iter().zip(LABELS).zip(Fillers::USUAL);
     rows.map(|((id, (label, description)), usual)| {
-        let def = settings::choice(id, RESOURCE_POOL_PLACE, label, description, Brings::label);
-        settings::in_randomizer(settings::starting_at(def, usual))
+        let def = schema::choice(id, RESOURCE_POOL_PLACE, label, description, Brings::label);
+        settings::in_randomizer(schema::starting_at(def, usual))
     })
 }
 

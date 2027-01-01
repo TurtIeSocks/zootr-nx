@@ -1,7 +1,7 @@
 //! The Pro sections for the items logic can do without: each item's own
 //! toggle, then a row for every place that asks it.
 
-use crate::settings::{self, Place, Role, SettingDef, TrickItem, place, tricks};
+use crate::settings::{Place, Role, SettingDef, TrickItem, place, schema, tricks};
 
 use super::PRO_GROUP;
 
@@ -32,10 +32,10 @@ pub(super) fn defs() -> Vec<SettingDef> {
 
 /// `item`'s own toggle, then each place's, which it turns on.
 fn spared_defs(item: &'static TrickItem) -> impl Iterator<Item = SettingDef> {
-    let everywhere = settings::toggle(item.everywhere, item.section, item.label, item.about);
+    let everywhere = schema::toggle(item.everywhere, item.section, item.label, item.about);
     let places = item.places().map(|at| SettingDef {
         parent: Some(item.everywhere),
-        ..settings::toggle(at.setting(), item.section, at.label(), at.about())
+        ..schema::toggle(at.setting(), item.section, at.label(), at.about())
     });
     [everywhere].into_iter().chain(places)
 }

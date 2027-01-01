@@ -1,7 +1,7 @@
 //! The Shops section: what the eight shops sell and ask.
 
 use crate::prices::Seller;
-use crate::settings::{self, Place, Role, Setting, SettingDef, ShopSlots, place};
+use crate::settings::{self, Place, Role, Setting, SettingDef, ShopSlots, place, schema};
 
 use super::{SHOPS_GROUP, price_block};
 
@@ -14,7 +14,7 @@ pub(crate) const SHOPS_PLACE: Place = place::rows(
 
 pub(super) fn defs() -> Vec<SettingDef> {
     let mut defs = vec![
-        settings::toggle(
+        schema::toggle(
             Setting::Shopsanity,
             SHOPS_PLACE,
             "Shopsanity",
@@ -22,7 +22,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         ),
         settings::requires(
             Setting::Shopsanity,
-            settings::choice(
+            schema::choice(
                 Setting::ShopSlots,
                 SHOPS_PLACE,
                 "Shop Slots",
@@ -33,7 +33,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         .all_at(ShopSlots::Eight),
     ];
     defs.extend(price_block(Seller::Shop));
-    defs.push(settings::toggle(
+    defs.push(schema::toggle(
         Setting::GateShopShields,
         SHOPS_PLACE,
         "Gate Shop Shields & Tunics",

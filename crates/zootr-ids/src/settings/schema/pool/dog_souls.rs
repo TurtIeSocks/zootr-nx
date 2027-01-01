@@ -1,6 +1,6 @@
 //! The Dog Souls section: whether the 12 dogs' souls are in the pool.
 
-use crate::settings::{self, Place, Role, Setting, SettingDef, place};
+use crate::settings::{Place, Role, Setting, SettingDef, place, schema};
 
 use super::POOL_GROUP;
 
@@ -12,7 +12,7 @@ pub(crate) const DOG_SOULS_PLACE: Place = place::rows(
 );
 
 pub(super) fn defs() -> Vec<SettingDef> {
-    vec![settings::toggle(
+    vec![schema::toggle(
         Setting::DogSouls,
         DOG_SOULS_PLACE,
         "Dog Souls",

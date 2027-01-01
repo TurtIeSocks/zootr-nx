@@ -3,7 +3,7 @@
 
 use crate::settings::{
     self, BREAKABLE_WEIGHTS, DROP_AMMO, DropPick, ENEMY_WEIGHTS, Pick, Place, Requires, Role,
-    Setting, SettingDef, Sizes, place,
+    Setting, SettingDef, Sizes, place, schema,
 };
 
 use super::ENHANCEMENTS_GROUP;
@@ -18,14 +18,14 @@ pub(crate) const RESOURCE_DROPS_PLACE: Place = place::rows(
 /// What drops, and how often it comes back: any game's.
 pub(super) fn defs() -> Vec<SettingDef> {
     let mut all = vec![
-        settings::always(settings::toggle(
+        schema::always(schema::toggle(
             Setting::BombchuDrops,
             RESOURCE_DROPS_PLACE,
             "Bombchu Drops",
             "Pots, crates, rocks, grass and trees that can drop bombs can drop Bombchus too, once Link has found some. Always on in a randomizer, where he can need more",
         )),
-        settings::starting_at(
-            settings::choice(
+        schema::starting_at(
+            schema::choice(
                 Setting::DropSizes,
                 RESOURCE_DROPS_PLACE,
                 "Drop Sizes",
@@ -48,7 +48,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         "Enemy Drops",
         "What enemies drop. As Needed gives the supply Link is shortest of, and the enemy's own rupee once he's full. Custom rolls by the weights below. Bosses, Poes, Deku Babas and Gold Skulltulas keep their own",
     ));
-    all.push(settings::toggle(
+    all.push(schema::toggle(
         Setting::BreakablesRespawn,
         RESOURCE_DROPS_PLACE,
         "Breakables Respawn",
@@ -81,7 +81,7 @@ fn custom_drops() -> impl Iterator<Item = SettingDef> {
             Setting::DropArrows => (3, 30, 3),
             _ => (1, 10, 1),
         };
-        let def = settings::number(id, RESOURCE_DROPS_PLACE, label, description, range, normal);
+        let def = schema::number(id, RESOURCE_DROPS_PLACE, label, description, range, normal);
         settings::any_of(&[custom], def)
     })
 }
@@ -109,10 +109,10 @@ fn source_block(
     let custom = Requires::is(Pick(id, DropPick::Custom.word()));
     let rows = weights.into_iter().zip(LABELS);
     let rows = rows.map(move |(id, (label, description))| {
-        let def = settings::number(id, place, label, description, (0, 100, 1), 25);
+        let def = schema::number(id, place, label, description, (0, 100, 1), 25);
         settings::any_of(&[custom], def)
     });
-    std::iter::once(settings::choice(
+    std::iter::once(schema::choice(
         id,
         place,
         label,

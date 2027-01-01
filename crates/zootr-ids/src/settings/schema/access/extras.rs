@@ -2,6 +2,7 @@
 
 use crate::settings::{
     self, BossEntrances, DungeonEntrances, Place, Requires, Role, Setting, SettingDef, place,
+    schema,
 };
 
 use super::ACCESS_GROUP;
@@ -16,7 +17,7 @@ pub(crate) const EXTRAS_PLACE: Place = place::rows(
 /// Each extra, in the order the panel shows them.
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
-        settings::toggle(
+        schema::toggle(
             Setting::LockOverworldDoors,
             EXTRAS_PLACE,
             "Lock Overworld Doors",
@@ -24,7 +25,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         ),
         settings::any_of(
             &any_pool(),
-            settings::toggle(
+            schema::toggle(
                 Setting::MixedEntrancePools,
                 EXTRAS_PLACE,
                 "Mixed Entrance Pools",
@@ -33,7 +34,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         ),
         settings::any_of(
             &any_pool(),
-            settings::toggle(
+            schema::toggle(
                 Setting::DecoupledEntrances,
                 EXTRAS_PLACE,
                 "Decoupled Entrances",

@@ -1,6 +1,6 @@
 //! The Time Savers section: shorter minigames, waits and collections.
 
-use crate::settings::{self, BIG_POES, CUCCOS, Place, Role, Setting, SettingDef, place};
+use crate::settings::{BIG_POES, CUCCOS, Place, Role, Setting, SettingDef, place, schema};
 
 use super::ENHANCEMENTS_GROUP;
 
@@ -13,31 +13,31 @@ pub(crate) const TIME_SAVERS_PLACE: Place = place::rows(
 
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
-        settings::toggle(
+        schema::toggle(
             Setting::MaskQuestDone,
             TIME_SAVERS_PLACE,
             "Mask Quest Done",
             "Link has sold every mask for the Happy Mask Shop, and starts with all eight to keep",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::FastFishing,
             TIME_SAVERS_PLACE,
             "Fast Fishing",
             "At the fishing pond, a hooked fish tires at once and never gets loose, so it reels straight in",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::FishingAnySize,
             TIME_SAVERS_PLACE,
             "Any Fish Wins",
             "Any fish you keep wins the prize",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::DampeFirstDig,
             TIME_SAVERS_PLACE,
             "Dampe's First Dig",
             "The first paid dig finds the prize. No extra fee",
         ),
-        settings::number(
+        schema::number(
             Setting::AnjuCuccoCount,
             TIME_SAVERS_PLACE,
             "Anju's Cucco Count",
@@ -46,31 +46,31 @@ pub(super) fn defs() -> Vec<SettingDef> {
             CUCCOS,
         )
         .all_to(1),
-        settings::toggle(
+        schema::toggle(
             Setting::BowlingAllPrizes,
             TIME_SAVERS_PLACE,
             "All Bowling Prizes on One Win",
             "The first win gives all three prizes",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::MemoryGameOneRound,
             TIME_SAVERS_PLACE,
             "One Round of Skull Kid's Game",
             "Repeat one round of notes for the prize",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::FastTheater,
             TIME_SAVERS_PLACE,
             "Fast Deku Theater",
             "Standing on the stage in the Skull Mask or the Mask of Truth gives its check at once",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::FastSongs,
             TIME_SAVERS_PLACE,
             "Fast Songs",
             "A song Link plays takes effect as soon as its last note is in, with no replay",
         ),
-        settings::number(
+        schema::number(
             Setting::BigPoeCount,
             TIME_SAVERS_PLACE,
             "Big Poe Count",
@@ -79,31 +79,31 @@ pub(super) fn defs() -> Vec<SettingDef> {
             BIG_POES,
         )
         .all_to(1),
-        settings::toggle(
+        schema::toggle(
             Setting::ChestGameSureWin,
             TIME_SAVERS_PLACE,
             "Sure Win at the Treasure Chest Game",
             "Every room's chests both hold the key",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::TalonOneCucco,
             TIME_SAVERS_PLACE,
             "One Super Cucco",
             "Talon's game ends at the first super cucco found",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::SkipEponaRace,
             TIME_SAVERS_PLACE,
             "Skip Epona's Race",
             "Epona is already won from Ingo, so Link rides her once he has Epona's Song. Malon still teaches her song",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::BiggoronNoClock,
             TIME_SAVERS_PLACE,
             "Biggoron Keeps No Clock",
             "His sword is ready as soon as Link brings the Claim Check, and the mushroom, frog and eye drops never spoil",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::OwlAlwaysFlies,
             TIME_SAVERS_PLACE,
             "Kaepora Always Flies",

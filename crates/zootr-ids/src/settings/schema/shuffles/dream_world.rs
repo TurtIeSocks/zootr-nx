@@ -1,7 +1,7 @@
 //! The Dream World section: the Hall of Fallen Foes and its Boss Rush, a
 //! side area only the remake has.
 
-use crate::settings::{self, Place, Requires, Role, Setting, SettingDef, place};
+use crate::settings::{self, Place, Requires, Role, Setting, SettingDef, place, schema};
 
 use super::SHUFFLES_GROUP;
 
@@ -16,7 +16,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
     vec![
         settings::requires(
             Setting::Chests,
-            settings::toggle(
+            schema::toggle(
                 Setting::BossRushChests,
                 DREAM_WORLD_PLACE,
                 "Boss Rush Chests",
@@ -29,7 +29,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 Requires::on(Setting::Crates),
                 Requires::on(Setting::Grass),
             ],
-            settings::toggle(
+            schema::toggle(
                 Setting::DreamBreakables,
                 DREAM_WORLD_PLACE,
                 "Dream World Breakables",

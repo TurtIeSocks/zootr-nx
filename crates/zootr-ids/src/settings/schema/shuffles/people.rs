@@ -37,14 +37,14 @@ fn token_reward_defs() -> impl Iterator<Item = SettingDef> {
         );
         let def = SettingDef {
             kind: Kind::Toggle { default: !every },
-            ..settings::toggle(id, PEOPLE_PLACE, label.leak(), description.leak())
+            ..schema::toggle(id, PEOPLE_PLACE, label.leak(), description.leak())
         };
         settings::requires(Setting::NpcGifts, def)
     })
 }
 
 pub(super) fn defs() -> Vec<SettingDef> {
-    let mut defs = vec![settings::toggle(
+    let mut defs = vec![schema::toggle(
         Setting::NpcGifts,
         PEOPLE_PLACE,
         "NPC Gifts",
@@ -52,14 +52,14 @@ pub(super) fn defs() -> Vec<SettingDef> {
     )];
     defs.extend(token_reward_defs());
     defs.extend([
-        settings::toggle(
+        schema::toggle(
             Setting::Songs,
             PEOPLE_PLACE,
             "Songs",
             "Twelve songs become checks, given without the lesson: Zelda's Lullaby, Epona's Song, Saria's Song, the Sun's Song, the Song of Time, the Song of Storms and Sheik's six. The Scarecrow's Song stays where it is",
         ),
         schema::base(
-            settings::choice(
+            schema::choice(
                 Setting::Frogs,
                 PEOPLE_PLACE,
                 "Frogs",
@@ -69,25 +69,25 @@ pub(super) fn defs() -> Vec<SettingDef> {
             Frogs::Off,
         )
         .all_at(Frogs::All),
-        settings::toggle(
+        schema::toggle(
             Setting::TradeChain,
             PEOPLE_PLACE,
             "Adult Trade Quest",
             "Each trade on the way to Biggoron's sword becomes a check, from Anju's Pocket Egg to Biggoron's Claim Check, and the ten trade items join the pool. Showing an item to the one who wants it gives that check, whatever order Link finds them in. Grog or Fado waits at the stump by which item Link holds. The Pocket Cucco still hatches from the egg",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::RunningRace,
             PEOPLE_PLACE,
             "Running Man's Race",
             "The running man's prize for Link's first win becomes a check. Later wins still pay a Red Rupee. Logic expects it only with Gerudo Fortress Freed, since he offers the race once the valley bridge is fixed",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::Beggar,
             PEOPLE_PLACE,
             "Beggar",
             "The first bottled bug, fish or Blue Fire Link sells the Beggar, in the Market or Kakariko, also gives a check. Off, he only pays, as in the game",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::FishermansHat,
             PEOPLE_PLACE,
             "Fisherman's Hat",

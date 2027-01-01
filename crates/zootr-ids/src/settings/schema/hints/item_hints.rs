@@ -1,6 +1,6 @@
 //! The Item Hints section: who says where an item is.
 
-use crate::settings::{self, Place, Role, Setting, SettingDef, place};
+use crate::settings::{self, Place, Role, Setting, SettingDef, place, schema};
 
 use super::HINTS_GROUP;
 
@@ -13,37 +13,37 @@ pub(crate) const ITEM_HINTS_PLACE: Place = place::rows(
 
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
-        settings::toggle(
+        schema::toggle(
             Setting::DampesDiary,
             ITEM_HINTS_PLACE,
             "Dampe's Diary Hint",
             "The page of the gravekeeper's diary that describes his keepsake names where this seed's Hookshot is, in every age. Off, the page reads as in the game",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::AltarHint,
             ITEM_HINTS_PLACE,
             "Altar Hint",
             "The altar in the Temple of Time names where this seed's Spiritual Stones and Song of Time are for child Link, and its medallions for adult Link, a page for each after its own words. Off, it reads as in the game",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::SheikLightArrowsHint,
             ITEM_HINTS_PLACE,
             "Sheik's Light Arrows Hint",
             "Sheik stands in the entrance hall of Ganon's Castle and names where this seed's Light Arrows are. With Sheik's soul shuffled, only once it's found. Off, or with nowhere to name, nobody is there, as in the game",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::OcarinaOfTimeHint,
             ITEM_HINTS_PLACE,
             "Ocarina of Time Hint",
             "Zelda names where this seed's Ocarina of Time is when Link asks her about it in the castle courtyard. Once she has fled, the wounded soldier in the Market does. Off, both speak as in the game",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::MidoHint,
             ITEM_HINTS_PLACE,
             "Mido's Kokiri Sword Hint",
             "Mido names where this seed's Kokiri Sword is each time child Link talks to him. Off, he speaks as in the game",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::BiggoronHint,
             ITEM_HINTS_PLACE,
             "Biggoron Hint",
@@ -51,14 +51,14 @@ pub(super) fn defs() -> Vec<SettingDef> {
         ),
         settings::requires(
             Setting::Songs,
-            settings::toggle(
+            schema::toggle(
                 Setting::StoneBirdHint,
                 ITEM_HINTS_PLACE,
                 "Stone Bird Hint",
                 "The stone bird over Hyrule Castle's gate tells the hour, then names where this seed's Sun's Song is. Off, it only tells the hour, as in the game",
             ),
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::BossDoorHints,
             ITEM_HINTS_PLACE,
             "Boss Door Hints",

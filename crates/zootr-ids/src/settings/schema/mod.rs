@@ -88,6 +88,135 @@ pub(super) fn picks_need<T: Worded>(
     def
 }
 
+/// `def`, on in every randomizer: see [`SettingDef::always`].
+fn always(def: SettingDef) -> SettingDef {
+    SettingDef {
+        always: true,
+        ..def
+    }
+}
+
+/// `def`, shown only with developer tools on: see
+/// [`SettingDef::experimental`].
+fn experimental(def: SettingDef) -> SettingDef {
+    SettingDef {
+        experimental: true,
+        ..def
+    }
+}
+
+/// A goal's text (`goals::Goal`), `default` until set.
+fn goal(
+    id: Setting,
+    place: Place,
+    label: &'static str,
+    description: &'static str,
+    default: &str,
+) -> SettingDef {
+    SettingDef {
+        kind: Kind::Goal {
+            default: default.into(),
+        },
+        ..toggle(id, place, label, description)
+    }
+}
+
+fn toggle(id: Setting, place: Place, label: &'static str, description: &'static str) -> SettingDef {
+    SettingDef {
+        id,
+        group: place.group,
+        label,
+        description,
+        kind: Kind::Toggle { default: false },
+        parent: None,
+        requires: Vec::new(),
+        also: Vec::new(),
+        section: place.section,
+        section_about: place.about,
+        list: place.list,
+        gives: Vec::new(),
+        randomizes: place.role.randomizes(),
+        rolled: place.role.rolled(),
+        shuffles: place.role == Role::Shuffles,
+        always: false,
+        archipelago: Archipelago::Offered,
+        experimental: false,
+        all: None,
+    }
+}
+
+/// `def`, a choice of `T`, with what each pick `forces` on.
+fn forcing<T: Worded>(mut def: SettingDef, forces: fn(T) -> choices::Forces) -> SettingDef {
+    if let Kind::Choice { options, .. } = &mut def.kind {
+        for o in options {
+            let (forced, starts) = forces(T::from_word(&o.id).expect("its own id"));
+            o.forces = forced.to_vec();
+            o.starts = starts.to_vec();
+        }
+    }
+    def
+}
+
+/// A number setting from `min` to `max` in steps of `step`.
+fn number(
+    id: Setting,
+    place: Place,
+    label: &'static str,
+    description: &'static str,
+    (min, max, step): (i32, i32, i32),
+    default: i32,
+) -> SettingDef {
+    debug_assert!(snap(default.into(), min, max, step) == Some(default));
+    SettingDef {
+        kind: Kind::Number {
+            default,
+            min,
+            max,
+            step,
+        },
+        ..toggle(id, place, label, description)
+    }
+}
+
+/// `def`, a choice of `T`, starting at `pick`.
+fn starting_at<T: Worded>(mut def: SettingDef, pick: T) -> SettingDef {
+    if let Kind::Choice { default, .. } = &mut def.kind {
+        *default = pick.word().to_owned();
+    }
+    def
+}
+
+fn choice<T: Worded + Default>(
+    id: Setting,
+    place: Place,
+    label: &'static str,
+    description: &'static str,
+    labels: fn(T) -> &'static str,
+) -> SettingDef {
+    let (hidden, offered): (Vec<T>, Vec<T>) = T::ALL.iter().partition(|v| v.hidden());
+    let rows = |picks: Vec<T>| {
+        (picks.into_iter())
+            .map(|v| Choice {
+                id: v.word().to_owned(),
+                label: labels(v),
+                forces: Vec::new(),
+                starts: Vec::new(),
+                requires: Vec::new(),
+                archipelago: Archipelago::Offered,
+            })
+            .collect()
+    };
+    SettingDef {
+        kind: Kind::Choice {
+            default: T::default().word().to_owned(),
+            options: rows(offered),
+            off: None,
+            hidden: rows(hidden),
+        },
+        ..toggle(id, place, label, description)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

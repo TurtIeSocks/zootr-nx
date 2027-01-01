@@ -14,7 +14,7 @@ pub(crate) const DOGS_PLACE: Place = place::rows(
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
         schema::base(
-            settings::choice(
+            schema::choice(
                 Setting::Dogs,
                 DOGS_PLACE,
                 "Dogs",
@@ -25,7 +25,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         ),
         settings::any_of(
             &[Requires::is(Dogs::Anywhere)],
-            settings::toggle(
+            schema::toggle(
                 Setting::DogsInDungeons,
                 DOGS_PLACE,
                 "Dogs in Dungeons",

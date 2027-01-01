@@ -2,8 +2,8 @@
 //! one edits is `access.areas`'.
 
 use crate::settings::{
-    self, AdultJabu, DoorOfTime, GerudoFortress, OpenForest, Place, Role, Setting, SettingDef,
-    place, schema,
+    AdultJabu, DoorOfTime, GerudoFortress, OpenForest, Place, Role, Setting, SettingDef, place,
+    schema,
 };
 
 use super::ACCESS_GROUP;
@@ -19,7 +19,7 @@ pub(crate) const AREA_PLACE: Place = place::rows(
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
         schema::base(
-            settings::choice(
+            schema::choice(
                 Setting::OpenForest,
                 AREA_PLACE,
                 "Open Forest",
@@ -29,50 +29,50 @@ pub(super) fn defs() -> Vec<SettingDef> {
             OpenForest::Closed,
         )
         .all_at(OpenForest::Open),
-        settings::toggle(
+        schema::toggle(
             Setting::OpenForestAdult,
             AREA_PLACE,
             "Open Forest (Adult)",
             "Adult Mido stops blocking the way through the Lost Woods, so adult Link gets past him without Saria's Song",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::MetZelda,
             AREA_PLACE,
             "Met Zelda",
             "Link starts having met Zelda, with her letter in hand, and Talon and Malon back at Lon Lon Ranch. Her letter's check holds the letter. Impa's check comes at the start (Zelda's Lullaby, unless Songs are shuffled), and Malon's does too when NPC gifts are shuffled. Zelda's Letter and the Weird Egg have been removed from the pool",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::KakarikoGate,
             AREA_PLACE,
             "Kakariko Gate Open",
             "The Kakariko gate guard has already seen Zelda's letter, so the Death Mountain trail is open from the start",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::KakarikoGateLetter,
             AREA_PLACE,
             "Kakariko Gate Opens With the Letter",
             "The Kakariko gate and the Happy Mask Shop open as soon as Link has Zelda's Letter, wherever he got it, without showing it to the guard",
         ),
-        ruto(settings::toggle(
+        ruto(schema::toggle(
             Setting::KingZoraMoved,
             AREA_PLACE,
             "King Zora Moved",
             "King Zora has read Ruto's letter and stands aside for child Link, as he does once he's shown it. Ruto's Letter becomes an empty bottle, shuffled from its spot at the bottom of the lake",
         )),
-        ruto(settings::toggle(
+        ruto(schema::toggle(
             Setting::JabuOpen,
             AREA_PLACE,
             "Jabu-Jabu Open",
             "Jabu-Jabu's mouth is open, so child Link walks in without giving him a fish",
         )),
-        settings::toggle(
+        schema::toggle(
             Setting::RutoInJabu,
             AREA_PLACE,
             "Ruto in Jabu-Jabu",
             "Ruto has already met Link and fallen through the first room's floor, so she waits below it. King Zora has moved and Jabu-Jabu's mouth is open",
         ),
         schema::base(
-            settings::choice(
+            schema::choice(
                 Setting::AdultJabuJabu,
                 AREA_PLACE,
                 "Adult Jabu-Jabu",
@@ -82,38 +82,38 @@ pub(super) fn defs() -> Vec<SettingDef> {
             AdultJabu::Off,
         )
         .all_at(AdultJabu::Always),
-        settings::toggle(
+        schema::toggle(
             Setting::OpenWaterfall,
             AREA_PLACE,
             "Zora's River Waterfall Open",
             "The waterfall at the end of Zora's River already stands split, so Link reaches Zora's Domain without Zelda's Lullaby",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::AdultDekuTree,
             AREA_PLACE,
             "Adult Deku Tree",
             "The debris in front of the Deku Tree's mouth is gone, so adult Link walks in and out",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::LakeRefilled,
             AREA_PLACE,
             "Lake Hylia Refilled",
             "Adult Link finds Lake Hylia full, without beating Morpha. Zora's Domain and the tunnel to it stay frozen until he does, unless Zora's Domain Thawed is on",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::ZorasDomainThawed,
             AREA_PLACE,
             "Zora's Domain Thawed",
             "Adult Link finds Zora's Domain, its river and its fountain thawed, without beating Morpha. King Zora isn't frozen and the shop is open. Lake Hylia stays drained until Morpha falls, unless Lake Hylia Refilled is on",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::EarlyFireArrows,
             AREA_PLACE,
             "Early Fire Arrows",
             "It doesn't rain on adult Link's Lake Hylia, and an arrow at the rising sun brings the Fire Arrows check without beating Morpha. Link still needs a way to the small island it lands on",
         ),
         schema::base(
-            settings::choice(
+            schema::choice(
                 Setting::DoorOfTime,
                 AREA_PLACE,
                 "Door of Time",
@@ -124,7 +124,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         )
         .all_at(DoorOfTime::Open),
         schema::base(
-            settings::choice(
+            schema::choice(
                 Setting::GerudoFortress,
                 AREA_PLACE,
                 "Gerudo Fortress",
@@ -137,7 +137,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
         // Opens the way, as its section says, and is on with every shuffle.
         SettingDef {
             shuffles: true,
-            ..settings::toggle(
+            ..schema::toggle(
                 Setting::DungeonShortcuts,
                 AREA_PLACE,
                 "Dungeon Shortcuts Open",

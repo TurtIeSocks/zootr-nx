@@ -1,6 +1,6 @@
 //! The Gameplay section: changes to what Link can do.
 
-use crate::settings::{self, Place, Role, Setting, SettingDef, place};
+use crate::settings::{Place, Role, Setting, SettingDef, place, schema};
 
 use super::ENHANCEMENTS_GROUP;
 
@@ -13,7 +13,7 @@ pub(crate) const GAMEPLAY_PLACE: Place = place::rows(
 
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
-        settings::number(
+        schema::number(
             Setting::BunnyHoodSpeed,
             GAMEPLAY_PLACE,
             "Bunny Hood Speed %",
@@ -22,13 +22,13 @@ pub(super) fn defs() -> Vec<SettingDef> {
             100,
         )
         .all_to(150),
-        settings::toggle(
+        schema::toggle(
             Setting::DaySkulltulas,
             GAMEPLAY_PLACE,
             "Gold Skulltulas by Day",
             "Gold Skulltulas that only come out at night show at any hour",
         ),
-        settings::toggle(
+        schema::toggle(
             Setting::BlueFireArrows,
             GAMEPLAY_PLACE,
             "Blue Fire Arrows",
