@@ -1,3 +1,5 @@
+//! The Pro panel: the Lens of Truth, the Goron and Zora tunics, and tricks.
+
 use crate::settings::{Place, SettingDef};
 
 mod items;

@@ -1,3 +1,5 @@
+//! The Logic panel: logic, the win condition and both ages.
+
 use crate::settings::{Place, SettingDef};
 
 mod both_ages;

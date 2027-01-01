@@ -1,3 +1,6 @@
+//! The Shuffles panel: the world, people, dogs, breakables, enemy drops,
+//! dungeons and the Dream World.
+
 use crate::settings::{Place, SettingDef};
 
 mod breakables;

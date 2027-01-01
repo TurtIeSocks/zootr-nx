@@ -1,3 +1,5 @@
+//! The Access panel: area access, entrances and extras.
+
 use crate::settings::{Place, SettingDef};
 
 mod areas;

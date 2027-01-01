@@ -1,3 +1,6 @@
+//! The Enemies panel: which enemy stands where, the kinds they draw,
+//! and how hard fights are.
+
 use crate::settings::{Place, SettingDef};
 
 mod difficulty;

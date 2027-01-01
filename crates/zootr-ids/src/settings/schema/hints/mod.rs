@@ -1,3 +1,5 @@
+//! The Hints panel: gossip stones, reward hints and item hints.
+
 use crate::settings::{Place, SettingDef};
 
 mod gossip_stones;

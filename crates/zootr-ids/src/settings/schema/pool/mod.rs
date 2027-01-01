@@ -1,3 +1,6 @@
+//! The Item Pool panel: the pool, abilities and bags, the souls and the
+//! resource pool.
+
 use crate::settings::{Place, SettingDef};
 
 mod abilities;

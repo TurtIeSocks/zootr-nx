@@ -1,3 +1,5 @@
+//! The Inventory panel: what a new game starts with.
+
 use crate::settings::{Place, SettingDef};
 
 mod start;

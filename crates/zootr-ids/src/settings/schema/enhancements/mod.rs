@@ -1,3 +1,6 @@
+//! The Enhancements panel: comfort, time savers, gameplay and resource
+//! drops.
+
 use crate::settings::{Place, SettingDef};
 
 mod comfort;
