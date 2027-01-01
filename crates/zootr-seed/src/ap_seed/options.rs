@@ -5,9 +5,9 @@ use crate::goals::Goal;
 use crate::prices::{Part, Seller};
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};
 use crate::settings::{
-    At, Bridge, Choice, Enemies, FortressKeys, GanonsBossKey, Id, KeyMode, KeyRings, Kind,
-    OpenForest, Pick, Place, Requires, SILVER_PUZZLES, Setting, SettingDef, Settings, ShopSlots,
-    BOTH_AGES_PLACE, ENEMY_SOULS_PLACE, NPC_SOULS_PLACE, SilverMode, SilverRupees, Sizes,
+    At, BOTH_AGES_PLACE, Bridge, Choice, ENEMY_SOULS_PLACE, Enemies, FortressKeys, GanonsBossKey,
+    Id, KeyMode, KeyRings, Kind, NPC_SOULS_PLACE, OpenForest, Pick, Place, Requires,
+    SILVER_PUZZLES, Setting, SettingDef, Settings, ShopSlots, SilverMode, SilverRupees, Sizes,
     StartingAge, Subject, Trials, WinCondition, Words, def, schema,
 };
 use crate::vocab::Item;

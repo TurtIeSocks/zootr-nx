@@ -2,7 +2,7 @@
 //! stands for is `holders::enemies`'s.
 
 use crate::settings::{
-    self, EnemyOdds, Enemies, Place, Requires, Role, Setting, SettingDef, place, schema,
+    self, Enemies, EnemyOdds, Place, Requires, Role, Setting, SettingDef, place, schema,
 };
 
 use super::ENEMIES_GROUP;

@@ -3,7 +3,7 @@
 use crate::prices::Seller;
 use crate::settings::{self, Place, Role, Scrubs, Setting, SettingDef, place, schema};
 
-use super::{price_block, SHOPS_GROUP};
+use super::{SHOPS_GROUP, price_block};
 
 pub(crate) const SCRUBS_PLACE: Place = place::rows(
     Role::Shuffles,

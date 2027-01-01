@@ -112,7 +112,14 @@ fn source_block(
         let def = settings::number(id, place, label, description, (0, 100, 1), 25);
         settings::any_of(&[custom], def)
     });
-    std::iter::once(settings::choice(id, place, label, description, DropPick::label)).chain(rows)
+    std::iter::once(settings::choice(
+        id,
+        place,
+        label,
+        description,
+        DropPick::label,
+    ))
+    .chain(rows)
 }
 
 #[cfg(test)]

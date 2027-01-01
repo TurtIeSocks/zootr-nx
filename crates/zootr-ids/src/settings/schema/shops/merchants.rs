@@ -1,9 +1,11 @@
 //! The Merchants section: what people who sell one thing sell and ask.
 
 use crate::prices::Seller;
-use crate::settings::{self, Beans, Item, Place, Requires, Role, Setting, SettingDef, place, schema};
+use crate::settings::{
+    self, Beans, Item, Place, Requires, Role, Setting, SettingDef, place, schema,
+};
 
-use super::{price_block, SHOPS_GROUP};
+use super::{SHOPS_GROUP, price_block};
 
 pub(crate) const MERCHANTS_PLACE: Place = place::rows(
     Role::Shuffles,

@@ -3,7 +3,7 @@
 use crate::prices::Seller;
 use crate::settings::{self, Place, Role, Setting, SettingDef, ShopSlots, place};
 
-use super::{price_block, SHOPS_GROUP};
+use super::{SHOPS_GROUP, price_block};
 
 pub(crate) const SHOPS_PLACE: Place = place::rows(
     Role::Shuffles,
