@@ -147,3 +147,44 @@ part = "g"
 needs = "defeat and kill-skullwalltula-far"
 why = "on the wall 3.1 m up, past a blade's reach"
 guess = true
+
+# The cracked walls (Smashable Walls, setting:smashable-walls): the three in
+# the pit under the moat, west to east, and the one in the garden.
+
+[[check]]
+hash = 8898900343028268561
+part = "g"
+needs = "smash"
+why = "the cracked wall on the Song of Storms grotto's west side"
+evidence = [
+    "game data: Wall Crack 8898900343028268561 at 28.0, 96.5, -102.6, at the grotto floor's height (the leaf platform under its hole stands at 35.9, 96.9, -106.2)",
+]
+
+[[check]]
+hash = 10716860147301402845
+part = "g"
+needs = "smash"
+why = "the cracked wall on the pit's south side, under the moat"
+evidence = [
+    "game data: Wall Crack 10716860147301402845 at 37.6, 96.6, -114.7",
+]
+guess = true
+
+[[check]]
+hash = 6436366916935119749
+part = "g"
+needs = "smash"
+why = "the cracked wall beside the Song of Storms grotto's mouth"
+evidence = [
+    "game data: Wall Crack 6436366916935119749 at 42.8, 96.5, -102.0, 3.6 m from the grotto's spot",
+]
+guess = true
+
+[[check]]
+hash = 11346065304694434564
+part = "c"
+needs = "smash"
+why = "the cracked wall in the garden past the bridge and its gate"
+evidence = [
+    "game data: Wall Crack 11346065304694434564 at 67.5, 107.5, -63.2 gates the walk across the garden (438 arcs)",
+]

@@ -33,6 +33,12 @@ pub(super) fn defs() -> Vec<SettingDef> {
             "Each small rock is a check. Link lifts and throws one to break it",
         ),
         schema::toggle(
+            Setting::SmashableWalls,
+            BREAKABLES_PLACE,
+            "Smashable Walls",
+            "Each cracked wall Link breaks with a bomb or the Megaton Hammer is a check, in Hyrule and the dungeons. Its item lies where the wall stood and shows only once it's broken. The walls the castle's fall at the end of the game features stay as they are",
+        ),
+        schema::toggle(
             Setting::Grass,
             BREAKABLES_PLACE,
             "Grass",

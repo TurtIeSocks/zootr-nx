@@ -183,7 +183,7 @@ pub fn landmarks(romfs: &Romfs, map: &MapName, book: &Book) -> Result<Vec<Landma
 
 #[cfg(test)]
 mod tests {
-    use oot_api::Placement;
+    use oot_api::Check;
 
     use super::*;
 
@@ -250,7 +250,7 @@ mod tests {
         assert!(marks.iter().any(|m| m.sort == Sort::Water), "the moat");
         // The drawn links ask `smash` of the fountain's zone and name no
         // placement, so the crack is a landmark with no link of its own.
-        let crack = Placement::HCStormsGrottoWallCrack.hash().to_string();
+        let crack = Check::HCStormsGrottoWall1.hash().to_string();
         assert!(marks.iter().any(|m| m.id == crack), "the grotto's crack");
     }
 }

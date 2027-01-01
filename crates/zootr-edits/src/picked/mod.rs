@@ -66,7 +66,7 @@ use crate::pickups::steps::asks;
 use crate::pickups::{
     BOSS_HEARTS, BUSHES, BUTTERFLIES, CRATES, FIELD_GRASS, FIRE_ARROWS, FLYING_POTS, FORTRESS_KEYS,
     FREESTANDING, GRASS, HIVES, Kind, LOOSE, LOOSE_KEYS, MINI_BOSSES, POTS, ROCKS, RUTOS_LETTER,
-    SILVER, SKULLTULAS, SMALL, TALL_GRASS, TOUGH, TREES,
+    SILVER, SKULLTULAS, SMALL, TALL_GRASS, TOUGH, TREES, WALLS,
 };
 use crate::world::Presence;
 
@@ -118,8 +118,10 @@ const KINDS: [&Kind; 16] = [
 /// Skulltulas are out: the letter is picked up, not broken, and a
 /// Skulltula's key is set by the token taken from it, not by the kill, so
 /// the hook's break poll can't catch the kill. Boulders and heavy rocks
-/// are out too: their item lies in a seat, not in the rock.
-const KNOWN_BREAK: [&Kind; 12] = [
+/// are out too: their item lies in a seat, not in the rock, and their
+/// model covers it. The walls are in: their break is what their seat stands
+/// by, as well as what shows the check.
+const KNOWN_BREAK: [&Kind; 13] = [
     &POTS,
     &FLYING_POTS,
     &CRATES,
@@ -132,6 +134,7 @@ const KNOWN_BREAK: [&Kind; 12] = [
     &SMALL,
     &TOUGH,
     &MINI_BOSSES,
+    &WALLS,
 ];
 
 /// A holder of a shuffled item, standing until it's picked.

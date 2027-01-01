@@ -53,3 +53,23 @@ part = "c"
 needs = "defeat and kill-underwater-enemy"
 why = "under water, where Link stands in the Iron Boots and only a hook fires"
 guess = true
+
+# The cracked walls themselves (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 8886778375471620346
+needs = "smash"
+why = "the cracked wall on the lobby's side"
+evidence = [
+    "game data: Water Temple Crack Wall A 01 8886778375471620346 at -4.5, 100.0, 11.6, on this room's floor",
+]
+guess = true
+
+[[check]]
+hash = 16397907331581633827
+needs = "smash"
+why = "the cracked wall on the lobby's upper level"
+evidence = [
+    "game data: Water Temple Crack Wall A 01 16397907331581633827 at 15.8, 111.5, -7.6, on this room's floor",
+]
+guess = true

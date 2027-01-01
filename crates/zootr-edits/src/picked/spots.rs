@@ -12,6 +12,7 @@ use super::{After, Holder, LYING, flag, known_flag};
 use crate::checks::{self, GYAML, ItemCheck, TRANSLATE, hash_of, str_field, vec3};
 use crate::foe_drops;
 use crate::known::MapName;
+use crate::pickups::seats;
 use crate::pickups::{FLYING_POTS, GRASS, Kind, POTS, ROCKS, TALL_GRASS};
 
 /// How far, in metres, a [`ROAMING`] holder's drop may lie from where it
@@ -64,13 +65,31 @@ pub fn spots(
             keyed,
             ..
         } = h;
+        let at =
+            vec3(actor, TRANSLATE).with_context(|| format!("holder {placed} stands nowhere"))?;
         if *after == After::Seated && placed == *hash {
+            // A cracked wall lists a spot of its own, which no take matches:
+            // the known poll reads its key and sets the Bool its seat stands
+            // by (`pickups::seats::broken`).
+            if seats::WALLS.places(str_field(actor, GYAML).unwrap_or_default()) {
+                out.push(Spot {
+                    flag: 0,
+                    name: 0,
+                    at: at.map(|v| v.round() as i16),
+                    placed,
+                    twin: 0,
+                    held: 0,
+                    far: 0,
+                    follows: false,
+                    known: murmur3(known_flag(*check)),
+                    open: false,
+                    map: Spot::map_hash(map.as_bytes()),
+                });
+            }
             continue;
         }
         let drop = crate::marks::dropped(actor).or_else(|| str_field(actor, GYAML));
         let drop = drop.with_context(|| format!("holder {placed} is nothing"))?;
-        let at =
-            vec3(actor, TRANSLATE).with_context(|| format!("holder {placed} stands nowhere"))?;
         out.push(Spot {
             flag: murmur3(flag(*check)),
             name: Spot::name_hash(drop.as_bytes()),

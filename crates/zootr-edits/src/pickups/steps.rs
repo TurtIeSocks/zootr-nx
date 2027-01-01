@@ -185,6 +185,11 @@ impl Steps {
                 false => and(step.program.clone(), unpicked),
             };
             let program = shows::within(own.as_ref(), standing, gd)?;
+            // A cracked wall's seat stands only once the wall is broken.
+            let program = match super::seats::broken(m.holder, holder.check) {
+                Some(broken) => and(broken, program),
+                None => program,
+            };
             // A copy the module can't be handed a node for stands while the
             // module itself would have made its holder (`super::nodes::gates`),
             // so its gate says when the holder may appear at all: Gohma's

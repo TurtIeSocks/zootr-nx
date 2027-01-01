@@ -27,6 +27,27 @@ pub const CRATES: &[&ActorName] = &[actor::OBJ_BROKEN_BOX_A_01, actor::OBJ_BROKE
 /// Small rocks Link lifts and throws, both of the light grade.
 pub const ROCKS: &[&ActorName] = &[actor::OBJ_LIFT_ROCK_A_01, actor::OBJ_LIFT_ROCK_A_03];
 
+/// The cracked walls a bomb or the Megaton Hammer breaks: `Life 6`, with
+/// nothing else in their damage table. Each keeps a placement key that
+/// never resets, so a broken one is gone for good. The falling castle's own
+/// walls and the ruins the final fight stands on are out: the escape scene
+/// plays with them.
+pub const WALLS: &[&ActorName] = &[
+    actor::WALL_CRACK,
+    actor::OBJ_DESERT_COLOSSUS_CRACK_WALL_A_01,
+    actor::OBJ_DODONGO_CAVE_CRACK_FLOOR_A_01,
+    actor::OBJ_DODONGO_CAVE_CRACK_WALL_A_01,
+    actor::OBJ_DODONGO_CAVE_CRACK_WALL_A_02,
+    actor::OBJ_FIRE_TEMPLE_CRACK_FLOOR_A_01,
+    actor::OBJ_FIRE_TEMPLE_CRACK_WALL_A_01,
+    actor::OBJ_GERUDO_TRAINING_GROUND_CRACK_WALL_A_01,
+    actor::OBJ_SHADOW_TEMPLE_CRACK_WALL_A_02,
+    actor::OBJ_SHADOW_TEMPLE_CRACK_WALL_A_03,
+    actor::OBJ_SPIRIT_TEMPLE_CRACK_WALL_A_01,
+    actor::OBJ_SPIRIT_TEMPLE_CRACK_WALL_A_02,
+    actor::OBJ_WATER_TEMPLE_CRACK_WALL_A_01,
+];
+
 /// Grass shrubs Link cuts or lifts: the plain tuft, and its copy that grows
 /// back after a cut. The tall ones are [`TALL_GRASS`], and Hyrule Field's own
 /// [`FIELD_GRASS`].

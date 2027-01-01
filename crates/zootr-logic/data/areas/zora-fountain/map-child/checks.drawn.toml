@@ -125,3 +125,15 @@ guess = true
 hash = 338690849286780169
 part = "d"
 guess = true
+
+# The cracked wall itself (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 15706960959866666216
+part = "c"
+needs = "smash"
+why = "the cracked wall in the southeast, in the Great Fairy Fountain's mouth: a blast or the hammer breaks it"
+evidence = [
+    "guides (raw/ign/spiritual-stone-of-water-zora-domain-lake-hylia.md:191, raw/ootguide/markers.md:49): child and adult blast the cracked southeastern wall into the fountain",
+    "game data: Wall Crack 15706960959866666216 at 60.7, 103.1, 48.2 gates 438 walk arcs",
+]

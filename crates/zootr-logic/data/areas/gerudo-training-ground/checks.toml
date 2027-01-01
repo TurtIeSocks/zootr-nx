@@ -208,3 +208,8 @@ name = "Gerudo Training Ground Lava Room Silver Rupee 5"
 [[check]]
 hash = 3503380089493286148
 name = "Gerudo Training Ground Entrance Sign"
+
+# Smashable Walls (setting:smashable-walls).
+[[check]]
+hash = 16086638119081603833
+name = "Gerudo Training Ground Heavy Block Wall"

@@ -51,3 +51,13 @@ guess = true
 [[check]]
 hash = 12262601019028426350
 guess = true
+
+# The crack wall itself (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 16086638119081603833
+needs = "smash"
+why = "the room's crack wall, which a bomb or the Hammer breaks"
+evidence = [
+    "game data: Gerudo Training Ground Crack Wall A 01 16086638119081603833 at -41.4, 103.5, -129.5, broken by bombs or the hammer (kinds.toml)",
+]

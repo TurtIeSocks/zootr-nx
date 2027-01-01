@@ -27,3 +27,31 @@ hash = 2339270766217316572
 needs = "defeat and kill-underwater-enemy"
 why = "under water, where Link stands in the Iron Boots and only a hook fires"
 guess = true
+
+# The three cracked walls beside the block (Smashable Walls,
+# setting:smashable-walls), numbered north to south by their z.
+
+[[check]]
+hash = 6051618086552241871
+needs = "smash"
+why = "the cracked wall at the north end of the three beside the block"
+evidence = [
+    "game data: Water Temple Crack Wall A 01 6051618086552241871 at -12.3, 96.5, -121.8; a cracked wall here breaks to a bomb or the hammer, 100 from each and nothing from a blade, a hook or an arrow (probe hurts)",
+]
+
+[[check]]
+hash = 4399777474541748421
+needs = "smash"
+why = "the middle cracked wall, behind which the block stands"
+evidence = [
+    "guides (raw/ign/water-temple.md:236): the three cracked walls are bombed and the block behind the middle one is pushed into the pool onto a switch",
+    "game data: Water Temple Crack Wall A 01 4399777474541748421 at -12.3, 96.5, -114.2",
+]
+
+[[check]]
+hash = 6104942381128503602
+needs = "smash"
+why = "the cracked wall at the south end of the three beside the block"
+evidence = [
+    "game data: Water Temple Crack Wall A 01 6104942381128503602 at -12.3, 96.5, -106.8",
+]

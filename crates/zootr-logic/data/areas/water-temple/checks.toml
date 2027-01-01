@@ -128,3 +128,30 @@ name = "Water Temple 2F Behind Cracked Wall Pot 2"
 [[check]]
 hash = 12050942875856869599
 name = "Water Temple Suns Song Fairy"
+
+# Smashable Walls (setting:smashable-walls). Each is named for the room its
+# spot stands in; the floor is read from the wall's height, as the sweeps
+# read the map floor.
+[[check]]
+hash = 6051618086552241871
+name = "Water Temple 1F Stinger Block Room Wall 1" # the three cracked walls beside the block (room 14), numbered north to south by their z
+
+[[check]]
+hash = 4399777474541748421
+name = "Water Temple 1F Stinger Block Room Wall 2"
+
+[[check]]
+hash = 6104942381128503602
+name = "Water Temple 1F Stinger Block Room Wall 3"
+
+[[check]]
+hash = 8886778375471620346
+name = "Water Temple 1F Lobby Wall" # guess: at the central pillar's foot, with no landmark beside it
+
+[[check]]
+hash = 16397907331581633827
+name = "Water Temple 2F Lobby Wall" # guess: no landmark within 15 m
+
+[[check]]
+hash = 8260753825821756465
+name = "Water Temple 2F Map Room Wall"

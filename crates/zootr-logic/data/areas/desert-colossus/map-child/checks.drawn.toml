@@ -250,3 +250,14 @@ part = "k"
 needs = "defeat and kill-skullwalltula-far"
 why = "on the wall 4.2 m up, past a blade's reach"
 guess = true
+
+# The cracked wall itself (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 8191645511991490894
+part = "p"
+needs = "smash"
+why = "the cracked wall in the north cliff, in the Great Fairy Fountain's mouth"
+evidence = [
+    "game data: Desert Colossus Crack Wall A 01 8191645511991490894 at -48.9, 100.3, -32.9",
+]

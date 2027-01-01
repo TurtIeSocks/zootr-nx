@@ -332,3 +332,12 @@ name = "Spirit Temple 1F Lobby Sign 1"
 [[check]]
 hash = 5736156836202147083
 name = "Spirit Temple 1F Lobby Sign 2"
+
+# Smashable Walls (setting:smashable-walls).
+[[check]]
+hash = 9014334373694749103
+name = "Spirit Temple 2F Lizalfos Sun Room Wall"
+
+[[check]]
+hash = 17083279122721616239
+name = "Spirit Temple 4F Dinolfos Mirror Room Wall" # guess: the lamp-lit hall at the top, named for its height

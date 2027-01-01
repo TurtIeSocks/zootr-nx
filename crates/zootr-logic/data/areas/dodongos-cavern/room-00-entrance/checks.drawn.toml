@@ -1,0 +1,13 @@
+
+# The cracked wall itself (Smashable Walls, setting:smashable-walls).
+# Its item lies where the wall stood.
+
+[[check]]
+hash = 17059737893961516233
+needs = "smash or goron-bracelet"
+why = "the cracked wall between the entrance and the hall, opened by a bomb, the hammer or the Bomb Flower beside it"
+evidence = [
+    "the maintainer, 2026-12-25: every breakable wall on the main hall's first floor is in a Bomb Flower's reach, each one tested in play",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): the Bomb Flower beside the entrance wall, lifted and thrown, opened it and Link walked into the main hall",
+    "game data: Wall Crack 17059737893961516233 at 0.0, 101.5, 14.2 stands between the entrance and the hall",
+]

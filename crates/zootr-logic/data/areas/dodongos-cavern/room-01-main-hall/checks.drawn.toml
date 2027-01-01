@@ -82,3 +82,80 @@ guess = true
 hash = 8916018150559954407
 part = "c"
 guess = true
+
+# The cracked walls (Smashable Walls, setting:smashable-walls): each one's
+# item lies where the wall stood. Every wall on the hall's first floor is in
+# a Bomb Flower's reach (the maintainer, 2026-12-25, each tested in play), so
+# each takes `smash or goron-bracelet`; the 2F walls are out of a flower's
+# reach and take `smash`.
+
+[[check]]
+hash = 5641837233975145227
+needs = "smash or goron-bracelet"
+why = "the cracked wall on the hall's west side, opened by a bomb, the hammer or a Bomb Flower"
+evidence = [
+    "game data: Wall Crack 5641837233975145227 at -23.3, 99.8, -38.0, in front of the chest at -26.5, 100.3, -38.0",
+]
+
+[[check]]
+hash = 14106977092420306644
+needs = "smash or goron-bracelet"
+why = "the cracked wall on the hall's west side, opened by a bomb, the hammer or a Bomb Flower"
+evidence = [
+    "game data: Wall Crack 14106977092420306644 at -22.8, 99.8, -8.0, in front of the chest at -30.1, 100.0, -8.0",
+]
+
+[[check]]
+hash = 5587238701582185492
+needs = "smash or goron-bracelet"
+why = "the cracked wall on the hall's floor, opened by a bomb, the hammer or a Bomb Flower"
+evidence = [
+    "game data: Wall Crack 5587238701582185492 at 23.0, 99.8, -36.5, in front of the gossip stone at 23.0, 99.8, -33.0",
+]
+
+[[check]]
+hash = 4200731794857161328
+needs = "smash or goron-bracelet"
+why = "the cracked wall on the hall's east side into the Baby Dodongos' room"
+evidence = [
+    "game data: Wall Crack 4200731794857161328 at 29.2, 98.7, -8.0",
+]
+
+[[check]]
+hash = 1823997448213534774
+part = "b"
+needs = "smash"
+why = "the cracked wall at the far bridge's north end into the two Dodongos' room"
+evidence = [
+    "game data: Wall Crack 1823997448213534774 at 20.5, 113.3, -44.0",
+]
+
+[[check]]
+hash = 17959350160153264456
+part = "b"
+needs = "smash"
+why = "the cracked wall at the pocket behind the End of Bridge chest, on the far bridge"
+evidence = [
+    "game data: Wall Crack 17959350160153264456 at -19.8, 113.3, -36.5 between the pocket and the walkway (face 8703 at -17.0, 113.4, -35.7)",
+    "game data: no Bomb Flower grows within 23.5 m of it (the nearest is 32 m off)",
+]
+
+[[check]]
+hash = 13465518230305690104
+part = "b"
+needs = "smash"
+why = "the cracked wall on the upper walkway's west side"
+evidence = [
+    "game data: Dodongo Cave Crack Wall A 02 13465518230305690104 at -3.6, 109.4, -34.6",
+]
+guess = true
+
+[[check]]
+hash = 2004617935862037354
+part = "b"
+needs = "smash"
+why = "the cracked wall on the upper walkway's east side"
+evidence = [
+    "game data: Dodongo Cave Crack Wall A 02 2004617935862037354 at 3.6, 109.4, -34.6",
+]
+guess = true

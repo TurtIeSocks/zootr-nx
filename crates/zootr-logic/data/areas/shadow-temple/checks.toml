@@ -465,3 +465,17 @@ name = "Shadow Temple B3 Wind Hint Room Sign"
 [[check]]
 hash = 7144768464480138280
 name = "Shadow Temple B4 Triple Giant Pot Room Sign"
+
+# Smashable Walls (setting:smashable-walls). Named for the room each wall
+# stands in.
+[[check]]
+hash = 1525789127644913342
+name = "Shadow Temple B4 Boat Room Wall"
+
+[[check]]
+hash = 9285626040364164957
+name = "Shadow Temple B3 Gibdo Room Wall"
+
+[[check]]
+hash = 17091353075401231102
+name = "Shadow Temple B1 Beamos Junction Wall" # guess: its height is the B1 rooms'; only door frames stand beside it

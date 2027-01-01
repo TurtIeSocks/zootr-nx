@@ -38,3 +38,14 @@ hash = 2021321686566138163
 needs = "defeat and kill-skullwalltula-far"
 why = "on the wall 3.8 m up, past a blade's reach"
 guess = true
+
+# The cracked wall itself (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 9014334373694749103
+needs = "smash"
+why = "the cracked wall on the room's side"
+evidence = [
+    "game data: Spirit Temple Crack Wall A 01 9014334373694749103 at -42.2, 124.0, -47.5, nearest to this room's floor (4.8 m off)",
+]
+guess = true

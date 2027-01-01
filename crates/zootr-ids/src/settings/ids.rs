@@ -221,6 +221,7 @@ words! {
         Pots = "pots";
         Crates = "crates";
         Rocks = "rocks";
+        SmashableWalls = "smashable-walls";
         Grass = "grass";
         /// The tall grass shrubs, a bigger model of the same plant.
         TallGrass = "tall-grass";

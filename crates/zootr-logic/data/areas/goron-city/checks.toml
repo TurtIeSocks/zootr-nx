@@ -485,3 +485,24 @@ name = "GC Gossip Stone 2 Adult Fairy"
 [[check]]
 hash = 9001524868718833088
 name = "GC Gossip Stone 2 Child Fairy"
+
+# Smashable Walls (setting:smashable-walls). Numbered west to east.
+[[check]]
+hash = 12783164907437496571
+name = "GC Lower Wall" # guess: only the child's Goron City has it
+
+[[check]]
+hash = 3921114376291107533
+name = "GC Middle Floor Wall 1"
+
+[[check]]
+hash = 13998689331476538657
+name = "GC Middle Floor Wall 2"
+
+[[check]]
+hash = 13982487283639748188
+name = "GC Middle Floor Wall 3"
+
+[[check]]
+hash = 8707685800385094154
+name = "GC Middle Floor Wall 4"

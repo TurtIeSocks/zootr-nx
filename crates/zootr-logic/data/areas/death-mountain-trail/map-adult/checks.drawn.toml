@@ -332,3 +332,34 @@ guess = true
 hash = 16999850501284588563
 part = "b"
 guess = true
+
+# The cracked walls themselves (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 12869454506934697528
+part = "g"
+needs = "smash"
+why = "the cracked wall on the ledge above the trail"
+evidence = [
+    "game data: Wall Crack 12869454506934697528 at -29.1, 120.0, 44.5, 2.5 m from the ledge's spot",
+]
+guess = true
+
+[[check]]
+hash = 1600448280623797586
+part = "h"
+needs = "smash"
+why = "the cracked wall by the signposts where the trail forks"
+evidence = [
+    "game data: Wall Crack 1600448280623797586 at -54.1, 100.7, 26.2, 0.8 m from the fork's spot",
+]
+guess = true
+
+[[check]]
+hash = 9992988226173974680
+part = "f"
+needs = "smash"
+why = "the cracked wall at the Great Fairy Fountain's mouth, on the summit"
+evidence = [
+    "game data: Wall Crack 9992988226173974680 at -17.9, 209.9, -143.3, 3.1 m from the summit spot",
+]
