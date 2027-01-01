@@ -90,9 +90,10 @@ pub(crate) const DEKU_DEATH: [&FlowName; 5] = [
 /// escort's transition becomes its flag too, so the quest steps after it run.
 pub(crate) const IMPA: [&FlowName; 2] = [scene::MELODY_GET_ZELDA, scene::HRL_FIELD_0020];
 /// Scenes a cleared dungeon's blue warp lands on, King Dodongo's and
-/// Volvagia's. The warp goes out white and always plays (`cut::KEPT`), and
-/// nothing after these in the flow brings the picture back, so a fade-in
-/// follows each one's flag.
+/// Volvagia's. The warp comes from the flow after the death scene, not the
+/// scene itself, so it plays whatever the skip does with that scene. It
+/// goes out white, and nothing after these in the flow brings the picture
+/// back, so a fade-in follows each one's flag.
 const WHITED: [&FlowName; 2] = [scene::DEATH_MT_TRAIL_0027, scene::DEATH_MT_CRATER_0010];
 const IMPA_SCENE: &FlowName = IMPA[0];
 const IMPA_BOOT: &FlowName = flow::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF;
