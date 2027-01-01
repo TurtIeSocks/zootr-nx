@@ -23,7 +23,6 @@ mod fit;
 mod goal_choices;
 mod hunt;
 mod ids;
-mod layout;
 mod needs;
 mod new_game;
 mod number;
@@ -58,8 +57,6 @@ pub use fit::{barred, fit_bottles, fit_start};
 pub use goal_choices::{Bridge, GanonsBossKey, GoalPreset, Trials, WinCondition};
 pub use hunt::{Hunt, PIECE_WORD};
 pub use ids::*;
-use layout::ORDER;
-pub use layout::{GROUPS, Place, Role, group, place};
 pub use needs::{Requires, Subject};
 use needs::{and_unless, any_of, in_randomizer, requires, short, unless, waits};
 pub use new_game::{DoorSong, NewGame};
@@ -69,7 +66,8 @@ pub(crate) use pick::picks;
 pub use pick::{At, Pick};
 pub use saved::{Id, Settings};
 pub use schema::ENEMY_KINDS;
-pub use schema::{def, schema};
+pub use schema::place::{self, GROUPS, Place, Role};
+pub use schema::{BOTH_AGES_PLACE, ENEMY_SOULS_PLACE, NPC_SOULS_PLACE, def, schema};
 pub use silver::{SILVER_PUZZLES, SilverMode, SilverModes};
 pub use skip::{Skip, Skips};
 pub use trials::Trial;
@@ -131,8 +129,9 @@ pub struct SettingDef {
     /// Unfinished: the app shows it only with developer tools on, marked
     /// Experimental. The command line takes it either way.
     pub experimental: bool,
-    /// What its section's All sets it to, unless it's a toggle: see
-    /// `schema::all_picks`. With none, All only brings back the player's own.
+    /// What its section's All sets it to, unless it's a toggle: each def
+    /// says its own with [`SettingDef::all_at`] or [`SettingDef::all_to`].
+    /// With none, All only brings back the player's own.
     pub all: Option<Value>,
 }
 
@@ -140,6 +139,20 @@ impl SettingDef {
     /// A setting's value that meets what this one requires, if one does.
     pub fn needed(&self) -> Option<(Setting, Value)> {
         self.requires.iter().find_map(|r| r.value())
+    }
+
+    /// What this section's All sets it to: `pick`, one of its own.
+    #[must_use]
+    pub fn all_at<T: Worded>(mut self, pick: T) -> Self {
+        self.all = Some(pick.word().into());
+        self
+    }
+
+    /// What this section's All sets it to: `n`.
+    #[must_use]
+    pub fn all_to(mut self, n: i32) -> Self {
+        self.all = Some(n.into());
+        self
     }
 
     /// What `settings` hold for this setting, else its default.
@@ -245,78 +258,6 @@ pub struct Choice {
     pub archipelago: Archipelago,
 }
 
-fn choice<T: Worded + Default>(
-    id: Setting,
-    place: Place,
-    label: &'static str,
-    description: &'static str,
-    labels: fn(T) -> &'static str,
-) -> SettingDef {
-    let (hidden, offered): (Vec<T>, Vec<T>) = T::ALL.iter().partition(|v| v.hidden());
-    let rows = |picks: Vec<T>| {
-        (picks.into_iter())
-            .map(|v| Choice {
-                id: v.word().to_owned(),
-                label: labels(v),
-                forces: Vec::new(),
-                starts: Vec::new(),
-                requires: Vec::new(),
-                archipelago: Archipelago::Offered,
-            })
-            .collect()
-    };
-    SettingDef {
-        kind: Kind::Choice {
-            default: T::default().word().to_owned(),
-            options: rows(offered),
-            off: None,
-            hidden: rows(hidden),
-        },
-        ..toggle(id, place, label, description)
-    }
-}
-
-/// `def`, a choice of `T`, starting at `pick`.
-fn starting_at<T: Worded>(mut def: SettingDef, pick: T) -> SettingDef {
-    if let Kind::Choice { default, .. } = &mut def.kind {
-        *default = pick.word().to_owned();
-    }
-    def
-}
-
-/// A number setting from `min` to `max` in steps of `step`.
-fn number(
-    id: Setting,
-    place: Place,
-    label: &'static str,
-    description: &'static str,
-    (min, max, step): (i32, i32, i32),
-    default: i32,
-) -> SettingDef {
-    debug_assert!(snap(default.into(), min, max, step) == Some(default));
-    SettingDef {
-        kind: Kind::Number {
-            default,
-            min,
-            max,
-            step,
-        },
-        ..toggle(id, place, label, description)
-    }
-}
-
-/// `def`, a choice of `T`, with what each pick `forces` on.
-fn forcing<T: Worded>(mut def: SettingDef, forces: fn(T) -> choices::Forces) -> SettingDef {
-    if let Kind::Choice { options, .. } = &mut def.kind {
-        for o in options {
-            let (forced, starts) = forces(T::from_word(&o.id).expect("its own id"));
-            o.forces = forced.to_vec();
-            o.starts = starts.to_vec();
-        }
-    }
-    def
-}
-
 /// What the picks in `settings` force, then the items they start Link with.
 pub fn forced(schema: &[SettingDef], settings: &Settings) -> (Vec<At>, Vec<Item>) {
     let picks = schema.iter().filter_map(|d| match &d.kind {
@@ -391,63 +332,6 @@ fn chosen_or<T: Worded>(settings: &Settings, id: Setting, default: T) -> T {
     (settings.get(id).and_then(Value::as_str))
         .and_then(T::from_word)
         .unwrap_or(default)
-}
-
-fn toggle(id: Setting, place: Place, label: &'static str, description: &'static str) -> SettingDef {
-    SettingDef {
-        id,
-        group: place.group,
-        label,
-        description,
-        kind: Kind::Toggle { default: false },
-        parent: None,
-        requires: Vec::new(),
-        also: Vec::new(),
-        section: place.section,
-        section_about: place.about,
-        list: place.list,
-        gives: Vec::new(),
-        randomizes: place.role.randomizes(),
-        rolled: place.role.rolled(),
-        shuffles: place.role == Role::Shuffles,
-        always: false,
-        archipelago: Archipelago::Offered,
-        experimental: false,
-        all: None,
-    }
-}
-
-/// A goal's text (`goals::Goal`), `default` until set.
-fn goal(
-    id: Setting,
-    place: Place,
-    label: &'static str,
-    description: &'static str,
-    default: &str,
-) -> SettingDef {
-    SettingDef {
-        kind: Kind::Goal {
-            default: default.into(),
-        },
-        ..toggle(id, place, label, description)
-    }
-}
-
-/// `def`, on in every randomizer: see [`SettingDef::always`].
-fn always(def: SettingDef) -> SettingDef {
-    SettingDef {
-        always: true,
-        ..def
-    }
-}
-
-/// `def`, shown only with developer tools on: see
-/// [`SettingDef::experimental`].
-fn experimental(def: SettingDef) -> SettingDef {
-    SettingDef {
-        experimental: true,
-        ..def
-    }
 }
 
 /// Whether `settings` make a randomizer, not a Vanilla+ game: any setting

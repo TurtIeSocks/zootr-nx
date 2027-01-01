@@ -399,7 +399,7 @@ mod tests {
     #[test]
     fn every_both_ages_setting_has_its_rows() {
         let shown =
-            (settings::schema().iter()).filter(|d| d.section == settings::place::BOTH_AGES.section);
+            (settings::schema().iter()).filter(|d| d.section == settings::BOTH_AGES_PLACE.section);
         let shown: Vec<_> = shown.map(|d| d.id).collect();
         assert_eq!(shown, TOGGLES.map(|t| t.id));
     }

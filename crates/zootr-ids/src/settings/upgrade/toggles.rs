@@ -273,7 +273,7 @@ pub fn old_toggles(settings: &mut Settings) {
 mod tests {
     use super::super::{SettingsVersion, upgrade};
     use super::*;
-    use crate::settings::{place, schema};
+    use crate::settings::schema;
 
     /// `old`'s toggles, upgraded.
     fn up(old: &[(&str, bool)]) -> Settings {
@@ -356,7 +356,7 @@ mod tests {
             Setting::BothAgesGoldenGauntlets,
         ];
         let mut toggles: Vec<_> = (schema().iter())
-            .filter(|d| d.section == place::BOTH_AGES.section)
+            .filter(|d| d.section == crate::settings::BOTH_AGES_PLACE.section)
             .map(|d| d.id)
             .filter(|id| !since.contains(id))
             .collect();

@@ -3,7 +3,7 @@
 
 use oot_api::{Ability, Area};
 
-use super::{Place, Setting, place};
+use super::{Place, Setting, schema};
 use crate::typed::words;
 
 words! {
@@ -76,7 +76,7 @@ pub const ITEMS: &[TrickItem] = &[
     item! {
         word: Ability::Lens,
         everywhere: Setting::TrickNoLens,
-        section: place::LENS_OF_TRUTH,
+        section: schema::LENS_OF_TRUTH_PLACE,
         id: "trick-no-lens",
         label: "No Lens of Truth",
         about: "Turns on every place below. Logic expects Link to find what the Lens of Truth shows without it, wherever it is asked",
@@ -103,7 +103,7 @@ pub const ITEMS: &[TrickItem] = &[
     item! {
         word: Ability::GoronTunic,
         everywhere: Setting::TrickNoGoronTunic,
-        section: place::GORON_TUNIC,
+        section: schema::GORON_TUNIC_PLACE,
         id: "trick-no-goron-tunic",
         label: "No Goron Tunic",
         about: "Turns on every place below. Logic expects Link through hot places on the heat timer without the Goron Tunic, wherever it is asked",
@@ -120,7 +120,7 @@ pub const ITEMS: &[TrickItem] = &[
     item! {
         word: Ability::ZoraTunic,
         everywhere: Setting::TrickNoZoraTunic,
-        section: place::ZORA_TUNIC,
+        section: schema::ZORA_TUNIC_PLACE,
         id: "trick-no-zora-tunic",
         label: "No Zora Tunic",
         about: "Turns on every place below. Logic expects Link through underwater places on the drowning timer without the Zora Tunic, wherever it is asked",

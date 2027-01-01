@@ -194,7 +194,7 @@ mod tests {
         // A quest moved on at the start is neither favorite's.
         let moves = |id| [Setting::SkipEponaRace, Setting::MaskQuestDone].contains(&id);
         let savers = (schema().iter())
-            .filter(|d| d.section == crate::settings::place::TIME_SAVERS.section)
+            .filter(|d| d.section == crate::settings::schema::TIME_SAVERS_PLACE.section)
             .filter(|d| !moves(d.id))
             .map(|d| d.id);
         let savers: Vec<Setting> = savers.collect();
