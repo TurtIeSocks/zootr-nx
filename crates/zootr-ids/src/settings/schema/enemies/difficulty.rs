@@ -1,14 +1,23 @@
 //! The Difficulty section: how hard the fights are.
 
-use super::*;
+use crate::settings::{self, Percent, Place, Role, Setting, SettingDef, place};
+
+use super::ENEMIES_GROUP;
+
+pub(crate) const DIFFICULTY_PLACE: Place = place::rows(
+    Role::Extras,
+    ENEMIES_GROUP,
+    "Difficulty",
+    "How hard fights are. 100% is vanilla",
+);
 
 /// One-Hit KO and three sliders, each vanilla at 100%.
-pub(super) fn difficulty_defs() -> Vec<SettingDef> {
+pub(super) fn defs() -> Vec<SettingDef> {
     let percent = |id, label, description, range| {
         let vanilla = Percent::VANILLA.0;
-        experimental(number(
+        settings::experimental(settings::number(
             id,
-            place::DIFFICULTY,
+            DIFFICULTY_PLACE,
             label,
             description,
             range,
@@ -16,9 +25,9 @@ pub(super) fn difficulty_defs() -> Vec<SettingDef> {
         ))
     };
     vec![
-        experimental(toggle(
+        settings::experimental(settings::toggle(
             Setting::OneHitKo,
-            place::DIFFICULTY,
+            DIFFICULTY_PLACE,
             "One-Hit KO",
             "Any health Link loses is all of it, so a fall, deep water he can't swim in, heat and every other hazard kill too. A fairy in a bottle still saves him",
         )),
@@ -46,11 +55,12 @@ pub(super) fn difficulty_defs() -> Vec<SettingDef> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::{Difficulty, NewGame, Settings, schema};
 
     #[test]
     fn the_difficulty_settings_are_experimental_and_vanilla() {
         let defs: Vec<_> = (schema().iter())
-            .filter(|d| d.section == place::DIFFICULTY.section)
+            .filter(|d| d.section == DIFFICULTY_PLACE.section)
             .collect();
         let ids: Vec<_> = defs.iter().map(|d| d.id).collect();
         assert_eq!(
@@ -64,7 +74,7 @@ mod tests {
         );
         for d in &defs {
             assert!(d.experimental, "{}", d.id);
-            assert_eq!(d.group, place::DIFFICULTY.group, "{}", d.id);
+            assert_eq!(d.group, DIFFICULTY_PLACE.group, "{}", d.id);
         }
         let new_game = NewGame::from_settings(&Settings::new()).unwrap();
         assert_eq!(new_game.difficulty, Difficulty::default());

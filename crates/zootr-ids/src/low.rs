@@ -151,7 +151,7 @@ mod tests {
                 continue;
             };
             let section = crate::settings::def(setting).section;
-            assert_eq!(section, crate::settings::place::BOTH_AGES.section);
+            assert_eq!(section, crate::settings::BOTH_AGES_PLACE.section);
         }
     }
 

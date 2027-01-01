@@ -2,44 +2,18 @@
 
 use super::{Setting, schema};
 
-/// The settings panels, by name.
-pub mod group {
-    /// How items are placed, what beating the game takes and what either
-    /// Link can use.
-    pub const LOGIC: &str = "Logic";
-    /// Which places, people and things become checks, and what dungeons
-    /// give.
-    pub const SHUFFLES: &str = "Shuffles";
-    /// What the pool holds, and what Link does or carries only once he
-    /// finds it.
-    pub const POOL: &str = "Item Pool";
-    /// What each seller's checks are and ask.
-    pub const SHOPS: &str = "Shops";
-    /// Who tells Link where things are.
-    pub const HINTS: &str = "Hints";
-    /// Who stands where, and how hard they fight.
-    pub const ENEMIES: &str = "Enemies";
-    /// Changes to how Link plays and what plays out: nothing shuffled,
-    /// nothing opened.
-    pub const ENHANCEMENTS: &str = "Enhancements";
-    /// What a new save starts holding or having done.
-    pub const INVENTORY: &str = "Inventory";
-    /// Tricks a seasoned player does that logic leaves out by default.
-    pub const PRO: &str = "Pro";
-}
-
 /// Every panel, in the order the app lists them.
 pub const GROUPS: [&str; 10] = [
-    group::LOGIC,
+    schema::LOGIC_GROUP,
     schema::ACCESS_GROUP,
-    group::SHUFFLES,
-    group::POOL,
-    group::SHOPS,
-    group::HINTS,
-    group::ENEMIES,
-    group::ENHANCEMENTS,
-    group::INVENTORY,
-    group::PRO,
+    schema::SHUFFLES_GROUP,
+    schema::POOL_GROUP,
+    schema::SHOPS_GROUP,
+    schema::HINTS_GROUP,
+    schema::ENEMIES_GROUP,
+    schema::ENHANCEMENTS_GROUP,
+    schema::INVENTORY_GROUP,
+    schema::PRO_GROUP,
 ];
 
 /// What a section's settings do to a game. The panel says nothing of it: a
@@ -82,12 +56,12 @@ pub struct Place {
     pub role: Role,
 }
 
-/// Every section, by panel.
+/// Every section, in the order the app shows them. Each is owned by the
+/// schema module that defines its settings.
 pub mod place {
     use crate::settings::schema;
 
-    use super::Role::{Abilities, Extras, Rules, Shuffles};
-    use super::{Place, Role, group};
+    use super::{Place, Role};
 
     pub const fn rows(
         role: Role,
@@ -104,7 +78,7 @@ pub mod place {
         }
     }
 
-    const fn list(
+    pub const fn list(
         role: Role,
         group: &'static str,
         section: &'static str,
@@ -119,265 +93,47 @@ pub mod place {
         }
     }
 
-    pub const LOGIC: Place = rows(
-        Rules,
-        group::LOGIC,
-        "Logic",
-        "How items are placed and where Link's story starts",
-    );
-    pub const WIN_CONDITION: Place = rows(
-        Rules,
-        group::LOGIC,
-        "Win Condition",
-        "What stands between Link and Ganondorf",
-    );
-    pub const BOTH_AGES: Place = rows(
-        Abilities,
-        group::LOGIC,
-        "Both Ages",
-        "Items either Link can use",
-    );
-    pub const WORLD: Place = rows(
-        Shuffles,
-        group::SHUFFLES,
-        "World",
-        "Which places and things in the world give a check",
-    );
-    pub const PEOPLE: Place = rows(
-        Shuffles,
-        group::SHUFFLES,
-        "People & Quests",
-        "What people hand over, teach and pay that becomes a check",
-    );
-    pub const DOGS: Place = rows(
-        Shuffles,
-        group::SHUFFLES,
-        "Dogs",
-        "Where Richard and the Market's strays are",
-    );
-    pub const BREAKABLES: Place = rows(
-        Shuffles,
-        group::SHUFFLES,
-        "Breakables",
-        "Things Link breaks, cuts or bonks that give a check once",
-    );
-    pub const ENEMY_DROPS: Place = rows(
-        Shuffles,
-        group::SHUFFLES,
-        "Enemy Drops",
-        "Whose first defeat gives a check. A Triforce piece floats over an enemy that holds one until Link picks up what it dropped",
-    );
-    pub const DUNGEONS: Place = rows(
-        Shuffles,
-        group::SHUFFLES,
-        "Dungeons",
-        "What bosses and dungeons give, and where keys can land",
-    );
-    pub const DREAM_WORLD: Place = rows(
-        Shuffles,
-        group::SHUFFLES,
-        "Dream World",
-        "The Hall of Fallen Foes and its Boss Rush, a side area only the remake has",
-    );
-    pub const POOL: Place = rows(
-        Shuffles,
-        group::POOL,
-        "Pool",
-        "Items that join the pool or change how it gives them",
-    );
-    pub const ABILITIES: Place = rows(
-        Shuffles,
-        group::POOL,
-        "Abilities & Bags",
-        "What Link does or carries only once he finds it",
-    );
-    pub const BOSS_SOULS: Place = rows(
-        Rules,
-        group::POOL,
-        "Boss Souls",
-        "Whose souls are in the pool. A boss isn't there to fight until Link holds its soul",
-    );
-    pub const NPC_SOULS: Place = rows(
-        Rules,
-        group::POOL,
-        "NPC Souls",
-        "Whose souls are in the pool. A person is a grey stone statue until Link holds theirs: no talk, no trade, no gift",
-    );
-    pub const ENEMY_SOULS: Place = rows(
-        Rules,
-        group::POOL,
-        "Enemy Souls",
-        "Whose souls are in the pool. Until Link holds its soul, an enemy is a grey stone statue, or not there at all. Whatever waits on beating it waits for the soul",
-    );
-    pub const DOG_SOULS: Place = rows(
-        Rules,
-        group::POOL,
-        "Dog Souls",
-        "Whether the 12 dogs' souls are in the pool. Until Link holds its soul, a dog is a grey stone statue where it would stand",
-    );
-    pub const RESOURCE_POOL: Place = rows(
-        Extras,
-        group::POOL,
-        "Resource Pool",
-        "The ammo and rupees a randomizer's checks hold",
-    );
-    pub const SHOPS: Place = rows(
-        Shuffles,
-        group::SHOPS,
-        "Shops",
-        "What the eight shops sell and ask",
-    );
-    pub const SCRUBS: Place = rows(
-        Shuffles,
-        group::SHOPS,
-        "Scrubs",
-        "What Business Scrubs sell and ask",
-    );
-    pub const MERCHANTS: Place = rows(
-        Shuffles,
-        group::SHOPS,
-        "Merchants",
-        "What people who sell one thing sell and ask",
-    );
-    pub const GREAT_FAIRIES: Place = rows(
-        Shuffles,
-        group::SHOPS,
-        "Great Fairies",
-        "What the Great Fairies ask",
-    );
-    pub const GOSSIP_STONES: Place = rows(
-        Shuffles,
-        group::HINTS,
-        "Gossip Stones",
-        "What gossip stones tell Link",
-    );
-    pub const REWARD_HINTS: Place = rows(
-        Shuffles,
-        group::HINTS,
-        "Reward Hints",
-        "Who says what a reward is before Link earns it",
-    );
-    pub const ITEM_HINTS: Place = rows(
-        Shuffles,
-        group::HINTS,
-        "Item Hints",
-        "Who says where an item is",
-    );
-    pub const ENEMIES: Place = rows(
-        Shuffles,
-        group::ENEMIES,
-        "Enemies",
-        "Which enemy stands where",
-    );
-    pub const ENEMY_KINDS: Place = list(
-        Shuffles,
-        group::ENEMIES,
-        "Enemy Kinds",
-        "The kinds Shuffled enemies draw from, all on by default",
-    );
-    pub const DIFFICULTY: Place = rows(
-        Extras,
-        group::ENEMIES,
-        "Difficulty",
-        "How hard fights are. 100% is vanilla",
-    );
-    pub const COMFORT: Place = rows(
-        Extras,
-        group::ENHANCEMENTS,
-        "Comfort",
-        "Fewer stops, pop-ups and waits",
-    );
-    pub const TIME_SAVERS: Place = rows(
-        Extras,
-        group::ENHANCEMENTS,
-        "Time Savers",
-        "Shorter minigames, waits and collections",
-    );
-    pub const GAMEPLAY: Place = rows(
-        Extras,
-        group::ENHANCEMENTS,
-        "Gameplay",
-        "Changes to what Link can do",
-    );
-    pub const RESOURCE_DROPS: Place = rows(
-        Extras,
-        group::ENHANCEMENTS,
-        "Resource Drops",
-        "What pots, grass and the like drop, in any game",
-    );
-    /// The grid, which draws on its own rather than as a section.
-    pub const START: Place = rows(
-        Extras,
-        group::INVENTORY,
-        "Starting Inventory",
-        "What a new game starts with",
-    );
-    pub const LENS_OF_TRUTH: Place = rows(
-        Extras,
-        group::PRO,
-        "Lens of Truth",
-        "Places logic expects Link through without the Lens of Truth, all off by default",
-    );
-    pub const GORON_TUNIC: Place = rows(
-        Extras,
-        group::PRO,
-        "Goron Tunic",
-        "Hot places logic expects Link through on the heat timer, all off by default",
-    );
-    pub const ZORA_TUNIC: Place = rows(
-        Extras,
-        group::PRO,
-        "Zora Tunic",
-        "Underwater places logic expects Link through on the drowning timer, all off by default",
-    );
-    pub const TRICKS: Place = rows(
-        Extras,
-        group::PRO,
-        "Tricks",
-        "What logic expects Link to manage without, all off by default",
-    );
-
     /// Every section, in the order the app shows them.
     pub const ALL: [Place; 39] = [
-        LOGIC,
-        WIN_CONDITION,
-        BOTH_AGES,
+        schema::LOGIC_PLACE,
+        schema::WIN_CONDITION_PLACE,
+        schema::BOTH_AGES_PLACE,
         schema::AREA_PLACE,
         schema::ENTRANCES_PLACE,
         schema::EXTRAS_PLACE,
-        WORLD,
-        PEOPLE,
-        DOGS,
-        BREAKABLES,
-        ENEMY_DROPS,
-        DUNGEONS,
-        DREAM_WORLD,
-        POOL,
-        ABILITIES,
-        BOSS_SOULS,
-        NPC_SOULS,
-        ENEMY_SOULS,
-        DOG_SOULS,
-        RESOURCE_POOL,
-        SHOPS,
-        SCRUBS,
-        MERCHANTS,
-        GREAT_FAIRIES,
-        GOSSIP_STONES,
-        REWARD_HINTS,
-        ITEM_HINTS,
-        ENEMIES,
-        ENEMY_KINDS,
-        DIFFICULTY,
-        COMFORT,
-        TIME_SAVERS,
-        GAMEPLAY,
-        RESOURCE_DROPS,
-        START,
-        LENS_OF_TRUTH,
-        GORON_TUNIC,
-        ZORA_TUNIC,
-        TRICKS,
+        schema::WORLD_PLACE,
+        schema::PEOPLE_PLACE,
+        schema::DOGS_PLACE,
+        schema::BREAKABLES_PLACE,
+        schema::ENEMY_DROPS_PLACE,
+        schema::DUNGEONS_PLACE,
+        schema::DREAM_WORLD_PLACE,
+        schema::POOL_PLACE,
+        schema::ABILITIES_PLACE,
+        schema::BOSS_SOULS_PLACE,
+        schema::NPC_SOULS_PLACE,
+        schema::ENEMY_SOULS_PLACE,
+        schema::DOG_SOULS_PLACE,
+        schema::RESOURCE_POOL_PLACE,
+        schema::SHOPS_PLACE,
+        schema::SCRUBS_PLACE,
+        schema::MERCHANTS_PLACE,
+        schema::GREAT_FAIRIES_PLACE,
+        schema::GOSSIP_STONES_PLACE,
+        schema::REWARD_HINTS_PLACE,
+        schema::ITEM_HINTS_PLACE,
+        schema::ENEMIES_PLACE,
+        schema::ENEMY_KINDS_PLACE,
+        schema::DIFFICULTY_PLACE,
+        schema::COMFORT_PLACE,
+        schema::TIME_SAVERS_PLACE,
+        schema::GAMEPLAY_PLACE,
+        schema::RESOURCE_DROPS_PLACE,
+        schema::START_PLACE,
+        schema::LENS_OF_TRUTH_PLACE,
+        schema::GORON_TUNIC_PLACE,
+        schema::ZORA_TUNIC_PLACE,
+        schema::TRICKS_PLACE,
     ];
 }
 
@@ -448,21 +204,21 @@ mod tests {
             (d.group, d.section)
         };
         let is = |p: Place| (p.group, p.section);
-        assert_eq!(at(Setting::ChestSize), is(place::COMFORT));
+        assert_eq!(at(Setting::ChestSize), is(schema::COMFORT_PLACE));
         for id in favorites::COMFORTS {
-            assert_eq!(at(id), is(place::COMFORT), "{id}");
+            assert_eq!(at(id), is(schema::COMFORT_PLACE), "{id}");
         }
-        assert_eq!(at(Setting::StartInventory), is(place::START));
-        assert_eq!(at(Setting::BunnyHoodSpeed), is(place::GAMEPLAY));
-        assert_eq!(at(Setting::BlueFireArrows), is(place::GAMEPLAY));
-        assert_eq!(at(Setting::SkipCutscenes), is(place::COMFORT));
-        assert_eq!(at(Setting::TrickDeku3fNoRange), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickReverseMirageDesert), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickLakeBeanHover), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickDekuWaterRoom), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickDekuBasementDinsFire), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickDcTorchesBow), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickDcBabyDodongoWall), is(place::TRICKS));
+        assert_eq!(at(Setting::StartInventory), is(schema::START_PLACE));
+        assert_eq!(at(Setting::BunnyHoodSpeed), is(schema::GAMEPLAY_PLACE));
+        assert_eq!(at(Setting::BlueFireArrows), is(schema::GAMEPLAY_PLACE));
+        assert_eq!(at(Setting::SkipCutscenes), is(schema::COMFORT_PLACE));
+        assert_eq!(at(Setting::TrickDeku3fNoRange), is(schema::TRICKS_PLACE));
+        assert_eq!(at(Setting::TrickReverseMirageDesert), is(schema::TRICKS_PLACE));
+        assert_eq!(at(Setting::TrickLakeBeanHover), is(schema::TRICKS_PLACE));
+        assert_eq!(at(Setting::TrickDekuWaterRoom), is(schema::TRICKS_PLACE));
+        assert_eq!(at(Setting::TrickDekuBasementDinsFire), is(schema::TRICKS_PLACE));
+        assert_eq!(at(Setting::TrickDcTorchesBow), is(schema::TRICKS_PLACE));
+        assert_eq!(at(Setting::TrickDcBabyDodongoWall), is(schema::TRICKS_PLACE));
         // Logic, Access, Shuffles, Item Pool, Shops and Hints, row by row.
         let rows = |p: Place| {
             (schema().iter())
@@ -472,12 +228,12 @@ mod tests {
         };
         // Both Ages, the souls and the enemies' drops: every toggle off.
         let toggles = [
-            place::BOTH_AGES,
-            place::BOSS_SOULS,
-            place::NPC_SOULS,
-            place::ENEMY_SOULS,
-            place::DOG_SOULS,
-            place::ENEMY_DROPS,
+            schema::BOTH_AGES_PLACE,
+            schema::BOSS_SOULS_PLACE,
+            schema::NPC_SOULS_PLACE,
+            schema::ENEMY_SOULS_PLACE,
+            schema::DOG_SOULS_PLACE,
+            schema::ENEMY_DROPS_PLACE,
         ]
         .map(rows)
         .concat();
@@ -489,7 +245,7 @@ mod tests {
             );
         }
         assert_eq!(
-            rows(place::LOGIC),
+            rows(schema::LOGIC_PLACE),
             [
                 Setting::Logic,
                 Setting::StartingAge,
@@ -499,7 +255,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(place::WIN_CONDITION),
+            rows(schema::WIN_CONDITION_PLACE),
             [
                 Setting::WinCondition,
                 Setting::TriforcePieces,
@@ -514,7 +270,20 @@ mod tests {
             ]
         );
         assert_eq!(rows(schema::AREA_PLACE), ORDER[..17]);
-        assert_eq!(rows(place::DUNGEONS), ORDER[17..]);
+        assert_eq!(
+            rows(schema::DUNGEONS_PLACE),
+            [
+                Setting::DungeonRewards,
+                Setting::MapsCompasses,
+                Setting::BossHearts,
+                Setting::Keys,
+                Setting::KeyRings,
+                Setting::SpareSmallKeys,
+                Setting::BossKeys,
+                Setting::FortressKeys,
+                Setting::SilverRupees
+            ]
+        );
         assert_eq!(
             rows(schema::ENTRANCES_PLACE),
             [
@@ -525,13 +294,19 @@ mod tests {
                 Setting::ShuffleGrottoEntrances,
                 Setting::ShuffleSpawns,
                 Setting::ShuffleWarpSongs,
-                Setting::ShuffleOwlDrops,
+                Setting::ShuffleOwlDrops
+            ]
+        );
+        assert_eq!(
+            rows(schema::EXTRAS_PLACE),
+            [
+                Setting::LockOverworldDoors,
                 Setting::MixedEntrancePools,
                 Setting::DecoupledEntrances
             ]
         );
         assert_eq!(
-            rows(place::WORLD),
+            rows(schema::WORLD_PLACE),
             [
                 Setting::Chests,
                 Setting::Freestanding,
@@ -547,7 +322,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(place::PEOPLE),
+            rows(schema::PEOPLE_PLACE),
             [
                 Setting::NpcGifts,
                 Setting::TenTokenReward,
@@ -564,9 +339,12 @@ mod tests {
                 Setting::FishermansHat
             ]
         );
-        assert_eq!(rows(place::DOGS), [Setting::Dogs, Setting::DogsInDungeons]);
         assert_eq!(
-            rows(place::BREAKABLES),
+            rows(schema::DOGS_PLACE),
+            [Setting::Dogs, Setting::DogsInDungeons]
+        );
+        assert_eq!(
+            rows(schema::BREAKABLES_PLACE),
             [
                 Setting::Pots,
                 Setting::Crates,
@@ -578,7 +356,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(place::ENEMY_DROPS),
+            rows(schema::ENEMY_DROPS_PLACE),
             [
                 Setting::EnemyDropsSmall,
                 Setting::EnemyDropsTough,
@@ -586,11 +364,11 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(place::DREAM_WORLD),
+            rows(schema::DREAM_WORLD_PLACE),
             [Setting::BossRushChests, Setting::DreamBreakables]
         );
         assert_eq!(
-            rows(place::POOL),
+            rows(schema::POOL_PLACE),
             [
                 Setting::ProgressiveItems,
                 Setting::Bombchus,
@@ -600,7 +378,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(place::ABILITIES),
+            rows(schema::ABILITIES_PLACE),
             [
                 Setting::ShuffleNutBag,
                 Setting::ShuffleStickBag,
@@ -613,18 +391,18 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(place::BOSS_SOULS),
+            rows(schema::BOSS_SOULS_PLACE),
             [Setting::ShuffleBossSouls, Setting::ShuffleGanonsSoul]
         );
-        assert_eq!(rows(place::NPC_SOULS), crate::npcs::SETTINGS);
-        assert_eq!(rows(place::ENEMY_SOULS), crate::foes::SETTINGS);
-        assert_eq!(rows(place::DOG_SOULS), [Setting::DogSouls]);
+        assert_eq!(rows(schema::NPC_SOULS_PLACE), crate::npcs::SETTINGS);
+        assert_eq!(rows(schema::ENEMY_SOULS_PLACE), crate::foes::SETTINGS);
+        assert_eq!(rows(schema::DOG_SOULS_PLACE), [Setting::DogSouls]);
         // Each seller's prices sit under the rows they wait on.
         let sold = |before: &[Setting], seller: Seller, after: &[Setting]| {
             [before, &Part::ALL.map(|p| seller.id(p)), after].concat()
         };
         assert_eq!(
-            rows(place::SHOPS),
+            rows(schema::SHOPS_PLACE),
             sold(
                 &[Setting::Shopsanity, Setting::ShopSlots],
                 Seller::Shop,
@@ -632,11 +410,11 @@ mod tests {
             )
         );
         assert_eq!(
-            rows(place::SCRUBS),
+            rows(schema::SCRUBS_PLACE),
             sold(&[Setting::Scrubs], Seller::Scrub, &[])
         );
         assert_eq!(
-            rows(place::MERCHANTS),
+            rows(schema::MERCHANTS_PLACE),
             sold(
                 &[
                     Setting::Merchants,
@@ -648,9 +426,9 @@ mod tests {
                 &[]
             )
         );
-        assert_eq!(rows(place::GREAT_FAIRIES), sold(&[], Seller::Fairy, &[]));
+        assert_eq!(rows(schema::GREAT_FAIRIES_PLACE), sold(&[], Seller::Fairy, &[]));
         assert_eq!(
-            rows(place::GOSSIP_STONES),
+            rows(schema::GOSSIP_STONES_PLACE),
             [
                 Setting::Hints,
                 Setting::HintDistribution,
@@ -660,7 +438,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(place::REWARD_HINTS),
+            rows(schema::REWARD_HINTS_PLACE),
             [
                 Setting::TenTokenHint,
                 Setting::TwentyTokenHint,
@@ -672,7 +450,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(place::ITEM_HINTS),
+            rows(schema::ITEM_HINTS_PLACE),
             [
                 Setting::DampesDiary,
                 Setting::AltarHint,
@@ -685,21 +463,21 @@ mod tests {
             ]
         );
         // Time Savers: Fast Fishing, then each minigame's, all off.
-        assert_eq!(at(Setting::FastFishing), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::DampeFirstDig), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::AnjuCuccoCount), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::BowlingAllPrizes), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::MemoryGameOneRound), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::FastTheater), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::FastSongs), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::FishingAnySize), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::BigPoeCount), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::ChestGameSureWin), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::TalonOneCucco), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::SkipEponaRace), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::BiggoronNoClock), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::OwlAlwaysFlies), is(place::TIME_SAVERS));
-        for id in rows(place::TIME_SAVERS) {
+        assert_eq!(at(Setting::FastFishing), is(schema::TIME_SAVERS_PLACE));
+        assert_eq!(at(Setting::DampeFirstDig), is(schema::TIME_SAVERS_PLACE));
+        assert_eq!(at(Setting::AnjuCuccoCount), is(schema::TIME_SAVERS_PLACE));
+        assert_eq!(at(Setting::BowlingAllPrizes), is(schema::TIME_SAVERS_PLACE));
+        assert_eq!(at(Setting::MemoryGameOneRound), is(schema::TIME_SAVERS_PLACE));
+        assert_eq!(at(Setting::FastTheater), is(schema::TIME_SAVERS_PLACE));
+        assert_eq!(at(Setting::FastSongs), is(schema::TIME_SAVERS_PLACE));
+        assert_eq!(at(Setting::FishingAnySize), is(schema::TIME_SAVERS_PLACE));
+        assert_eq!(at(Setting::BigPoeCount), is(schema::TIME_SAVERS_PLACE));
+        assert_eq!(at(Setting::ChestGameSureWin), is(schema::TIME_SAVERS_PLACE));
+        assert_eq!(at(Setting::TalonOneCucco), is(schema::TIME_SAVERS_PLACE));
+        assert_eq!(at(Setting::SkipEponaRace), is(schema::TIME_SAVERS_PLACE));
+        assert_eq!(at(Setting::BiggoronNoClock), is(schema::TIME_SAVERS_PLACE));
+        assert_eq!(at(Setting::OwlAlwaysFlies), is(schema::TIME_SAVERS_PLACE));
+        for id in rows(schema::TIME_SAVERS_PLACE) {
             let d = def(id);
             let off = match d.kind {
                 Kind::Number { default, max, .. } => default == max,
@@ -708,7 +486,7 @@ mod tests {
             assert!(off, "{id}");
         }
         // Pro: every trick off, so default logic stays strict.
-        for section in place::ALL.iter().filter(|p| p.group == group::PRO) {
+        for section in place::ALL.iter().filter(|p| p.group == schema::PRO_GROUP) {
             assert!(section.about.ends_with("all off by default"));
             let listed = rows(*section);
             assert!(!listed.is_empty(), "{}", section.section);
@@ -743,6 +521,7 @@ mod tests {
                 "Win Condition",
                 "Area Access",
                 "Entrances",
+                "Extras",
                 "Boss Souls",
                 "NPC Souls",
                 "Enemy Souls",

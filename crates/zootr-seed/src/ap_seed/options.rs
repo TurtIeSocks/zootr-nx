@@ -7,8 +7,8 @@ use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUnti
 use crate::settings::{
     At, Bridge, Choice, Enemies, FortressKeys, GanonsBossKey, Id, KeyMode, KeyRings, Kind,
     OpenForest, Pick, Place, Requires, SILVER_PUZZLES, Setting, SettingDef, Settings, ShopSlots,
-    SilverMode, SilverRupees, Sizes, StartingAge, Subject, Trials, WinCondition, Words, def, place,
-    schema,
+    BOTH_AGES_PLACE, ENEMY_SOULS_PLACE, NPC_SOULS_PLACE, SilverMode, SilverRupees, Sizes,
+    StartingAge, Subject, Trials, WinCondition, Words, def, schema,
 };
 use crate::vocab::Item;
 
@@ -284,19 +284,19 @@ pub const SETS: &[Set] = &[
     Set {
         id: "both-ages",
         label: "Both Ages",
-        of: Of::Section(place::BOTH_AGES),
+        of: Of::Section(BOTH_AGES_PLACE),
         description: "Each item either Link can use: child Link the adult's, adult Link the child's",
     },
     Set {
         id: "npc-souls",
         label: "NPC Souls",
-        of: Of::Section(place::NPC_SOULS),
+        of: Of::Section(NPC_SOULS_PLACE),
         description: "Whose souls are in the pool. A person is a grey stone statue until Link holds theirs: no talk, no trade, no gift",
     },
     Set {
         id: "enemy-souls",
         label: "Enemy Souls",
-        of: Of::Section(place::ENEMY_SOULS),
+        of: Of::Section(ENEMY_SOULS_PLACE),
         description: "Whose souls are in the pool. Until Link holds its soul, an enemy is a grey stone statue, or not there at all. Whatever waits on beating it waits for the soul",
     },
     // The members of the next three come from the settings table. An item
