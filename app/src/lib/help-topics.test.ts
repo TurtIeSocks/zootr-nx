@@ -31,11 +31,19 @@ test("topics speak plainly: one to three sentences, no developer words", () => {
   }
 });
 
-/** The schema's group names, from the Rust side. */
+/** The schema's group names, from the Rust side: `place`'s list, each name
+ * read from the panel module that owns it. */
 const schemaGroups = () => {
-  const mod =
-    /pub mod group \{([^}]*)\}/.exec(rust("settings/layout.rs"))?.[1] ?? "";
-  return [...mod.matchAll(/&str = "([^"]+)"/g)].map((m) => m[1] ?? "");
+  const listed =
+    /pub const GROUPS: \[&str; \d+\] = \[([^\]]*)\]/.exec(
+      rust("settings/schema/place.rs"),
+    )?.[1] ?? "";
+  return [...listed.matchAll(/(\w+)::(\w+)/g)].map(
+    ([, panel, key]) =>
+      new RegExp(`const ${key}: &str = "([^"]+)"`).exec(
+        rust(`settings/schema/${panel}/mod.rs`),
+      )?.[1] ?? "",
+  );
 };
 
 test("every topic's page is one the app has", () => {
