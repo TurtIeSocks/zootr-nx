@@ -15,7 +15,7 @@ pub(crate) const ENEMIES_GROUP: &str = "Enemies";
 /// The panel's sections, in the order the app shows them.
 pub(crate) const SECTIONS: [Place; 3] = [ENEMIES_PLACE, ENEMY_KINDS_PLACE, DIFFICULTY_PLACE];
 
-pub(super) fn enemy_defs() -> Vec<SettingDef> {
+pub(super) fn defs() -> Vec<SettingDef> {
     let mut all = shuffle::defs();
     all.extend(kinds::defs());
     all.extend(difficulty::defs());

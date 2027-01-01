@@ -30,7 +30,7 @@ pub(crate) const SECTIONS: [Place; 7] = [
     RESOURCE_POOL_PLACE,
 ];
 
-pub(super) fn pool_defs() -> Vec<SettingDef> {
+pub(super) fn defs() -> Vec<SettingDef> {
     let mut all = items::defs();
     all.extend(abilities::defs());
     all.extend(boss_souls::defs());

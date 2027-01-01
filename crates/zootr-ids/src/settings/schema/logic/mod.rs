@@ -15,7 +15,7 @@ pub(crate) const LOGIC_GROUP: &str = "Logic";
 /// The panel's sections, in the order the app shows them.
 pub(crate) const SECTIONS: [Place; 3] = [LOGIC_PLACE, WIN_CONDITION_PLACE, BOTH_AGES_PLACE];
 
-pub(super) fn logic_defs() -> Vec<SettingDef> {
+pub(super) fn defs() -> Vec<SettingDef> {
     let mut all = rules::defs();
     all.extend(win_condition::defs());
     all.extend(both_ages::defs());

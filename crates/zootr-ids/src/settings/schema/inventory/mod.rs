@@ -9,6 +9,6 @@ pub(crate) const INVENTORY_GROUP: &str = "Inventory";
 /// The panel's one section.
 pub(crate) const SECTIONS: [Place; 1] = [START_PLACE];
 
-pub(super) fn inventory_defs() -> Vec<SettingDef> {
+pub(super) fn defs() -> Vec<SettingDef> {
     start::defs()
 }

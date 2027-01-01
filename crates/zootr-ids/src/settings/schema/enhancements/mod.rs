@@ -22,7 +22,7 @@ pub(crate) const SECTIONS: [Place; 4] = [
     RESOURCE_DROPS_PLACE,
 ];
 
-pub(super) fn enhancement_defs() -> Vec<SettingDef> {
+pub(super) fn defs() -> Vec<SettingDef> {
     let mut all = comfort::defs();
     all.extend(time_savers::defs());
     all.extend(gameplay::defs());

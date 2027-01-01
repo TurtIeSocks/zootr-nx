@@ -28,22 +28,22 @@ pub(super) use pro::{GORON_TUNIC_PLACE, LENS_OF_TRUTH_PLACE, ZORA_TUNIC_PLACE};
 
 /// Every setting, each panel's sections in the order they show. Built once.
 pub fn schema() -> &'static [SettingDef] {
-    static ALL: LazyLock<Vec<SettingDef>> = LazyLock::new(defs);
+    static ALL: LazyLock<Vec<SettingDef>> = LazyLock::new(build);
     &ALL
 }
 
 /// Builds [`schema`]'s list.
-fn defs() -> Vec<SettingDef> {
-    let mut all = access::access_defs();
-    all.extend(logic::logic_defs());
-    all.extend(shuffles::shuffle_defs());
-    all.extend(pool::pool_defs());
-    all.extend(shops::shop_defs());
-    all.extend(hints::hint_defs());
-    all.extend(enemies::enemy_defs());
-    all.extend(enhancements::enhancement_defs());
-    all.extend(inventory::inventory_defs());
-    all.extend(pro::pro_defs());
+fn build() -> Vec<SettingDef> {
+    let mut all = access::defs();
+    all.extend(logic::defs());
+    all.extend(shuffles::defs());
+    all.extend(pool::defs());
+    all.extend(shops::defs());
+    all.extend(hints::defs());
+    all.extend(enemies::defs());
+    all.extend(enhancements::defs());
+    all.extend(inventory::defs());
+    all.extend(pro::defs());
     for d in &mut all {
         d.gives = gives(d);
     }

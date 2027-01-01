@@ -27,7 +27,7 @@ pub(crate) const SECTIONS: [Place; 4] = [
     GREAT_FAIRIES_PLACE,
 ];
 
-pub(super) fn shop_defs() -> Vec<SettingDef> {
+pub(super) fn defs() -> Vec<SettingDef> {
     let mut all = store::defs();
     all.extend(scrubs::defs());
     all.extend(merchants::defs());

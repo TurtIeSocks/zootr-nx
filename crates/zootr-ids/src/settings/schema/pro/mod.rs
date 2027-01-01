@@ -17,7 +17,7 @@ pub(crate) const SECTIONS: [Place; 4] = [
     TRICKS_PLACE,
 ];
 
-pub(super) fn pro_defs() -> Vec<SettingDef> {
+pub(super) fn defs() -> Vec<SettingDef> {
     let mut all = items::defs();
     all.extend(tricks::defs());
     all

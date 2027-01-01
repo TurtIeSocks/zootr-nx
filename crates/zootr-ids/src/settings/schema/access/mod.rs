@@ -13,7 +13,7 @@ pub(crate) const ACCESS_GROUP: &str = "Access";
 /// The panel's sections, in the order the app shows them.
 pub(crate) const SECTIONS: [Place; 3] = [AREA_PLACE, ENTRANCES_PLACE, EXTRAS_PLACE];
 
-pub(super) fn access_defs() -> Vec<SettingDef> {
+pub(super) fn defs() -> Vec<SettingDef> {
     let mut all = areas::defs();
     all.extend(entrances::defs());
     all.extend(extras::defs());

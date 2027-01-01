@@ -13,7 +13,7 @@ pub(crate) const HINTS_GROUP: &str = "Hints";
 /// The panel's sections, in the order the app shows them.
 pub(crate) const SECTIONS: [Place; 3] = [GOSSIP_STONES_PLACE, REWARD_HINTS_PLACE, ITEM_HINTS_PLACE];
 
-pub(super) fn hint_defs() -> Vec<SettingDef> {
+pub(super) fn defs() -> Vec<SettingDef> {
     let mut all = gossip_stones::defs();
     all.extend(reward_hints::defs());
     all.extend(item_hints::defs());

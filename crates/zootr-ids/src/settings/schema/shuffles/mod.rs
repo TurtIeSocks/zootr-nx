@@ -29,7 +29,7 @@ pub(crate) const SECTIONS: [Place; 7] = [
     DREAM_WORLD_PLACE,
 ];
 
-pub(super) fn shuffle_defs() -> Vec<SettingDef> {
+pub(super) fn defs() -> Vec<SettingDef> {
     let mut all = world::defs();
     all.extend(people::defs());
     all.extend(dogs::defs());
