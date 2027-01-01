@@ -10,8 +10,8 @@ use crate::vocab::{Event, Item};
 
 mod crowds;
 mod games;
-pub(crate) mod hylians;
-pub(crate) mod kokiri;
+mod hylians;
+mod kokiri;
 mod merchants;
 mod quests;
 mod story;
@@ -106,6 +106,20 @@ pub const NPCS: [Npc; 108] = {
     let hylians: [Npc; 97] = joined(&kokiri, &hylians::PEOPLE);
     joined(&hylians, &crowds::PEOPLE)
 };
+
+/// Each soul word a saved start may still hold, and the souls it was split
+/// into since. `starting::inventory::upgrade` reads it.
+pub(crate) fn split_up() -> [(&'static str, Vec<Item>); 3] {
+    let each = |people: &[Npc]| people.iter().map(|n| n.soul.item).collect();
+    [
+        (
+            "skull-kids-soul",
+            vec![Item::StumpSkullKidSoul, Item::OcarinaSkullKidsSoul],
+        ),
+        ("kokiri-soul", each(&kokiri::PEOPLE)),
+        ("hylians-soul", each(&hylians::PEOPLE)),
+    ]
+}
 
 /// Everyone the check `hash` rests on, each with how.
 pub fn behind_check(hash: u64) -> impl Iterator<Item = (&'static Npc, &'static Rests)> {

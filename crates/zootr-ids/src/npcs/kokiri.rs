@@ -10,7 +10,7 @@ use crate::living::Soul;
 use crate::settings::Setting;
 use crate::vocab::Item;
 
-pub(crate) const PEOPLE: [Npc; 9] = [
+pub(super) const PEOPLE: [Npc; 9] = [
     Npc {
         soul: Soul {
             item: Item::WeedingKokiriSoul,
