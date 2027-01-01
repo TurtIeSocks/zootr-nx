@@ -209,6 +209,32 @@ mod tests {
     }
 
     #[test]
+    fn shopsanity_off_leaves_the_opening_as_the_game_has_it() {
+        let Some(romfs) = dev_dump() else { return };
+        let slots = slots(&romfs).unwrap();
+        let new_game = NewGame {
+            shop_slots: None,
+            ..NewGame::default()
+        };
+        let mut rewrites = Rewrites::new(&romfs);
+        write(&mut rewrites, &slots, &new_game, &HashMap::new()).unwrap();
+        let flow = rewrites.flow(flow::DISPLAY_SHOP).unwrap();
+        let vanilla = flows::load(&romfs, flow::DISPLAY_SHOP).unwrap().unwrap();
+        // Nothing is dealt, so the opening goes straight on to what it did.
+        let open = flow.start(entry::ROOT_BUY.get()).unwrap();
+        assert_eq!(flow.next(open), vanilla.next(open));
+        let text = flows::render(&flow);
+        for slot in &slots {
+            assert!(
+                !text.contains(&known(slot)),
+                "{} {}",
+                slot.shop,
+                slot.number
+            );
+        }
+    }
+
+    #[test]
     fn a_stepped_slots_sale_sets_the_step_it_showed() {
         let Some(romfs) = dev_dump() else { return };
         let slots = slots(&romfs).unwrap();
