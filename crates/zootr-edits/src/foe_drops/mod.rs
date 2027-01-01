@@ -368,6 +368,23 @@ mod tests {
         }
     }
 
+    /// The room sets a check's known Bool, so the seed has to declare it:
+    /// every enemy its room takes away is a check the tracker can know.
+    #[test]
+    fn every_room_cleared_enemy_is_known_able() {
+        let Some(romfs) = dev_dump() else { return };
+        let declared = picked::known_flags(&foes_of(&romfs), Links::apart());
+        let gone = (holders(&romfs).into_iter()).filter(|h| h.cleared.is_some());
+        for h in gone {
+            assert!(
+                declared.contains(&known_flag(h.check)),
+                "{} goes for good, but no known Bool is declared for {}",
+                h.hash,
+                h.check
+            );
+        }
+    }
+
     /// Big Octo's last scene ends him by request, which now drops his item
     /// as running out of life does.
     #[test]
