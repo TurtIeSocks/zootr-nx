@@ -16,10 +16,11 @@ use crate::actors::Tables;
 use crate::checks::{Dropped, actor_list, copy_hash, dst, hash_of, links};
 use crate::foreign::Foreign;
 use crate::gamedata::{GameData, Op};
+use crate::holder_steps::{copy_in, gate};
 use crate::holders::shops::BOARD;
 use crate::known::ItemName;
 use crate::settings::NewGame;
-use crate::shows::{and, by_name, copy_in, gate, not, or, steps, within};
+use crate::shows::{and, by_name, not, or, steps, within};
 
 /// One stand-in on a check slot's shelf.
 pub struct Stand<'a> {

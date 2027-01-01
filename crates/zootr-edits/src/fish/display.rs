@@ -250,7 +250,7 @@ impl Display {
     /// actor, move each standing apart, and gate each on its BoolExp. Whether `root`, a map's doc,
     /// changed.
     pub fn place_in(&self, root: &mut Byml) -> Result<bool> {
-        let copied = shows::copy_in(root, &self.copies)?;
+        let copied = crate::holder_steps::copy_in(root, &self.copies)?;
         let mut drawn = false;
         for actor in actors_mut(root)? {
             let Some(hash) = hash_of(actor) else {
@@ -265,7 +265,7 @@ impl Display {
                 map.insert(TRANSLATE.into(), triple(*at));
             }
         }
-        Ok(shows::gate(root, &self.gates, |_| false)? || copied || drawn)
+        Ok(crate::holder_steps::gate(root, &self.gates, |_| false)? || copied || drawn)
     }
 
     /// Each placement past a holder's own, by the placement it copies.

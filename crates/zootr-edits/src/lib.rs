@@ -78,6 +78,7 @@ pub mod gate_letter;
 pub mod gifts;
 pub mod goron_door;
 pub mod goron_pot;
+pub mod holder_steps;
 pub mod inventory;
 pub mod item_names;
 pub mod jabu_body;

@@ -16,8 +16,8 @@ use anyhow::Result;
 use ounce_formats::Byml;
 
 use crate::checks::{self, GYAML, copy_hash, hash_of, reference, references, str_field};
+use crate::holder_steps::copy_in;
 use crate::known::{actor, field};
-use crate::shows::copy_in;
 
 const HASH: &str = "Hash";
 pub(super) const REFERENCES: &str = "References";

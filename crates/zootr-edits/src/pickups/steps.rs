@@ -238,10 +238,11 @@ impl Steps {
     /// one of a holder standing until picked, and before the fields, which
     /// give each step its stand-in. Whether `root`, a map's doc, changed.
     pub fn place(&self, root: &mut Byml) -> Result<bool> {
-        let copied = shows::copy_in(root, &self.copies)?;
-        let named = shows::name_apart(root, &self.named)?;
-        let fallen = shows::repoint(root, &self.fallen)?;
-        Ok(shows::gate(root, &self.gates, crate::marks::lazy_only)? || copied || named || fallen)
+        let copied = crate::holder_steps::copy_in(root, &self.copies)?;
+        let named = crate::holder_steps::name_apart(root, &self.named)?;
+        let fallen = crate::holder_steps::repoint(root, &self.fallen)?;
+        let gated = crate::holder_steps::gate(root, &self.gates, crate::marks::lazy_only)?;
+        Ok(gated || copied || named || fallen)
     }
 }
 
