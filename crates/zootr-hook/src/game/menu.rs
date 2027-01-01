@@ -5,15 +5,17 @@
 //! each slot's cell show what the store says, on the menu's own thread.
 //! See `docs/research/in-game-ui.md`.
 
-use super::{chests, dev, feather, hooked, name, shared, songbook, table};
+use super::{chests, dev, feather, gamedata, hooked, name, shared, songbook, table};
 use crate::Table;
 use crate::build::Func;
 use crate::layout::actor::Text;
+use crate::layout::data::{GameData, STRING64, String64};
 use crate::layout::menu::{
     Animation, AnimationControl, Button, Cell, CellLayout, Material, MenuPage, PadState, Pane,
     Panes,
 };
 use crate::layout::{At, Field, Pointers};
+use crate::slots::Slot;
 use crate::ui::picker::Prompt;
 use crate::ui::{Buttons, MAX_SLOTS, Page, PageUp, Seen};
 use core::sync::atomic::Ordering::Relaxed;
@@ -261,14 +263,15 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
             held,
             worn: takes_off,
         };
-        // The wheel equips a trade item without the page: it's the pick.
+        // The wheel equips a trade item without the page: it's the pick, as
+        // the mask Link wears is the pick on the Equipment page.
         let worn = match slot.page {
             Page::Items => {
                 let kind = on_zr(main, o, child)?;
                 (0..slot.actors.ages.len())
                     .find(|&i| slot.actor(i).is_some_and(|(_, k)| i32::from(k) == kind))
             }
-            Page::Equipment => None,
+            Page::Equipment => worn_mask(gd, &slot),
         };
         let (want, cycling, nudged, fresh, says) = ui.with(|s| {
             let state = &mut s.slots[i];
@@ -325,6 +328,20 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
 /// The offsets are this build's.
 unsafe fn on_zr(main: usize, o: &crate::Offsets, child: bool) -> Option<i32> {
     unsafe { Some(o.equipped.of(main)(o.manager.of(main)?, child.into(), 1)) }
+}
+
+/// The slot's actor the mask Link wears is: the GameData String the page's
+/// own worn test reads. The page draws the first mask he holds, which is
+/// another one's whenever he wears a later mask in the table's order, so
+/// without this the slot shows a mask he isn't wearing, and A takes that
+/// one off. An empty name, or one the slot has no actor for, is none.
+///
+/// # Safety
+/// `gd` is GameData.
+unsafe fn worn_mask(gd: At<GameData>, slot: &Slot) -> Option<usize> {
+    let text = unsafe { gamedata::entry(gd, STRING64, crate::saved::MASK) }?;
+    let name = text.get(String64::NOW);
+    slot.index(&name[..name.iter().position(|&b| b == 0)?])
 }
 
 /// Whether the cursor is on the cell whose button is `button`.
