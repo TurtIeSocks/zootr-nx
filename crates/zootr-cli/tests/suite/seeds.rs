@@ -611,6 +611,26 @@ fn the_preview_counts_what_a_seed_deals() {
     assert!(said.shuffled > 0 && kept > 0, "{said:?}");
 }
 
+/// The preview reads the checks with the doors where the vanilla game leaves
+/// them, so its count holds with the doors shuffled too: a seed dealt from
+/// the same settings moves the same checks.
+#[test]
+fn the_preview_counts_what_a_seed_deals_with_doors_shuffled() {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
+        return;
+    };
+    let mut over = Settings::new();
+    over.set(Setting::ShuffleDungeonEntrances, true);
+    over.set(Setting::ShuffleOverworldEntrances, true);
+    let extras = Extras::default();
+    let dealt = seed(&romfs, over.clone(), &extras);
+    let said = preview(&romfs, &favorites::randomizer_and(over), &extras.place).unwrap();
+    let kept = dealt.spots.iter().filter(|s| s.kept).count();
+    assert_eq!(said.checks, dealt.spots.len(), "{said:?}");
+    assert_eq!(said.shuffled, dealt.spots.len() - kept, "{said:?}");
+    assert!(said.real > 0 && said.real <= said.shuffled, "{said:?}");
+}
+
 /// One without a name of its own goes by its place and its holder, which
 /// moves with them, and a YAML that names it breaks.
 #[test]
