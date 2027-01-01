@@ -17,12 +17,17 @@ pub(crate) const EXTRAS_PLACE: Place = place::rows(
 /// Each extra, in the order the panel shows them.
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
-        schema::toggle(
-            Setting::LockOverworldDoors,
-            EXTRAS_PLACE,
-            "Lock Overworld Doors",
-            "Shop and house doors in the overworld are locked until you find their keys. Each key is an item anywhere in the world",
-        ),
+        // Its keys are items dealt anywhere, so it deals checks: a shuffle,
+        // though the section it shows in is rules.
+        SettingDef {
+            shuffles: true,
+            ..schema::toggle(
+                Setting::LockOverworldDoors,
+                EXTRAS_PLACE,
+                "Lock Overworld Doors",
+                "Shop and house doors in the overworld are locked until you find their keys. Each key is an item anywhere in the world",
+            )
+        },
         settings::any_of(
             &any_pool(),
             schema::toggle(

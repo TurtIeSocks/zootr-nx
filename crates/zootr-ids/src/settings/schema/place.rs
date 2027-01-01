@@ -572,6 +572,13 @@ mod tests {
             .map(|d| d.id)
             .collect();
         // Each deals a check from a section that doesn't.
-        assert_eq!(differ, [Setting::DungeonShortcuts, Setting::LinksPocket]);
+        assert_eq!(
+            differ,
+            [
+                Setting::DungeonShortcuts,
+                Setting::LockOverworldDoors,
+                Setting::LinksPocket
+            ]
+        );
     }
 }

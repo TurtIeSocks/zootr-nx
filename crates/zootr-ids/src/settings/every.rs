@@ -44,6 +44,7 @@ mod tests {
         assert_eq!(on.get(Setting::Keys), Some(&"anywhere".into()));
         assert_eq!(on.get(Setting::FortressKeys), Some(&"singles".into()));
         assert_eq!(on.get(Setting::TradeChain), Some(&true.into()));
+        assert_eq!(on.get(Setting::LockOverworldDoors), Some(&true.into()));
     }
 
     /// Every shelf slot, not the default count: the dev map and the ledger
