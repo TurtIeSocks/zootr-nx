@@ -4238,8 +4238,9 @@ export type SettingDef = {
 	 */
 	experimental: boolean,
 	/**
-	 *  What its section's All sets it to, unless it's a toggle: see
-	 *  `schema::all_picks`. With none, All only brings back the player's own.
+	 *  What its section's All sets it to, unless it's a toggle: each def
+	 *  says its own with [`SettingDef::all_at`] or [`SettingDef::all_to`].
+	 *  With none, All only brings back the player's own.
 	 */
 	all: Value | null,
 };
