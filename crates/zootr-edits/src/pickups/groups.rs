@@ -16,8 +16,8 @@ use anyhow::Result;
 use ounce_formats::Byml;
 
 use crate::checks::{self, GYAML, copy_hash, hash_of, reference, references, str_field};
+use crate::holder_steps;
 use crate::known::{actor, field};
-use crate::shows::copy_in;
 
 const HASH: &str = "Hash";
 pub(super) const REFERENCES: &str = "References";
@@ -66,7 +66,7 @@ pub fn copy(root: &mut Byml, copies: &[(u64, u64)]) -> Result<bool> {
     let grew = !added.is_empty();
     groups.extend(added);
     let clones: Vec<_> = clones.into_iter().collect();
-    copy_in(root, &clones)?;
+    holder_steps::copy_in(root, &clones)?;
     for (of, copy) in clones.iter().chain(copies) {
         checks::stand_together(root, *of, *copy)?;
     }

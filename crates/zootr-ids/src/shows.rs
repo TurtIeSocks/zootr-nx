@@ -1,18 +1,15 @@
 //! What a holder of a line's level or of ammo shows as Link's pouch grows:
 //! the level after the highest he owns, the top once he owns the one below
 //! it, and ammo's red rupee until he owns what fires it, as the chains and
-//! the hook give. A holder that can't ask the pouch itself places each step
-//! on its spot, standing while that step's program holds: a shop slot
-//! (`shops::steps`) or a pickup (`pickups::steps`).
+//! the hook give. Which holder can't ask the pouch itself, and so needs a
+//! placement per step, is the feature that places it: the edits these steps
+//! need are its own, in the crate that changes the game.
 
-use std::collections::HashMap;
+use anyhow::Result;
+use ounce_formats::murmur3;
 
-use anyhow::{Context, Result};
-use ounce_formats::{Byml, Fields, murmur3};
-
-use crate::checks::{self, hash_of, rehash};
 use crate::gamedata::{GameData, Op, got_flag};
-use crate::known::{ItemName, field};
+use crate::known::ItemName;
 use crate::world::Presence;
 use crate::{ammo, low, progressive};
 
@@ -112,25 +109,6 @@ pub fn within(own: Option<&Presence>, program: Vec<Op>, gd: &GameData) -> Result
     })
 }
 
-/// Copy in each step's placement past its holder's own, `copies` by the
-/// placement each copies. Whether `root`, a map's doc, gained any.
-pub fn copy_in(root: &mut Byml, copies: &[(u64, u64)]) -> Result<bool> {
-    let Some(list) = checks::actor_list(root)? else {
-        return Ok(false);
-    };
-    let mut new = Vec::new();
-    for &(of, hash) in copies {
-        if let Some(actor) = list.iter().find(|a| hash_of(a) == Some(of)) {
-            let mut copy = actor.clone();
-            rehash(&mut copy, hash)?;
-            new.push(copy);
-        }
-    }
-    let gained = !new.is_empty();
-    list.extend(new);
-    Ok(gained)
-}
-
 /// The instance name step `k`'s placement goes by, given its holder's:
 /// the holder's own for step 0.
 pub fn instance(name: &str, k: usize) -> String {
@@ -138,68 +116,6 @@ pub fn instance(name: &str, k: usize) -> String {
         0 => name.to_owned(),
         k => format!("{name}_Step{k}"),
     }
-}
-
-/// Give each step's placement in `steps` (its step, by hash) its own
-/// instance name. Whether `root`, a map's doc, changed.
-pub fn name_apart(root: &mut Byml, steps: &HashMap<u64, usize>) -> Result<bool> {
-    each_placed(root, steps, |actor, _, &k| {
-        let map = actor.as_mut_map()?;
-        let name = map.text(NAME);
-        let name = instance(name.context("a named step has no Name")?, k);
-        map.insert(NAME.into(), Byml::String(name.into()));
-        Ok(())
-    })
-}
-
-/// Gate each step's placement on its BoolExp, `gates` by its hash, in place
-/// of any gate it had. Read eagerly: the get of a lying step turns its own
-/// gate off (the rung's IsGet, the stand-in's take), and a lazy gate then
-/// took the actor away mid-get and froze Link (#1769). Eager still swaps
-/// live. A step whose actor `lazy` names is read lazily all the same.
-/// Whether `root`, a map's doc, changed.
-pub fn gate(
-    root: &mut Byml,
-    gates: &HashMap<u64, String>,
-    lazy: impl Fn(&str) -> bool,
-) -> Result<bool> {
-    each_placed(root, gates, |actor, _, gate| {
-        actor.as_mut_map()?.remove(checks::PRESENCE);
-        let read = match checks::str_field(actor, checks::GYAML).is_some_and(&lazy) {
-            true => checks::gate,
-            false => checks::gate_eager,
-        };
-        read(actor, gate, false)
-    })
-}
-
-/// Point each of `flags`' placements' presence at its flag, watched as
-/// before. Whether `root`, a map's doc, changed.
-pub fn repoint(root: &mut Byml, flags: &HashMap<u64, String>) -> Result<bool> {
-    each_placed(root, flags, |actor, hash, flag| {
-        let presence = actor.as_mut_map()?.get_mut(checks::PRESENCE);
-        let presence = presence.with_context(|| format!("{hash} isn't gated"))?;
-        let name = field::FLAG_NAME.get().into();
-        (presence.as_mut_map()?).insert(name, Byml::String(flag.as_str().into()));
-        Ok(())
-    })
-}
-
-/// `edit` on each placement in `root`, a map's doc, that `by` names by its
-/// hash. Whether it names any.
-fn each_placed<T>(
-    root: &mut Byml,
-    by: &HashMap<u64, T>,
-    mut edit: impl FnMut(&mut Byml, u64, &T) -> Result<()>,
-) -> Result<bool> {
-    let mut changed = false;
-    for actor in checks::actors_mut(root)? {
-        if let Some((hash, to)) = hash_of(actor).and_then(|h| Some((h, by.get(&h)?))) {
-            edit(actor, hash, to)?;
-            changed = true;
-        }
-    }
-    Ok(changed)
 }
 
 #[cfg(test)]

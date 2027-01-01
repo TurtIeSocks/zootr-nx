@@ -35,6 +35,7 @@ use zootr_logic::{
 
 pub mod adult_jabu;
 pub mod altar;
+pub mod ammo_copies;
 pub mod arrivals;
 pub mod autosave;
 pub mod blue_fire_arrows;
@@ -77,6 +78,7 @@ pub mod gate_letter;
 pub mod gifts;
 pub mod goron_door;
 pub mod goron_pot;
+pub mod holder_steps;
 pub mod inventory;
 pub mod item_names;
 pub mod jabu_body;

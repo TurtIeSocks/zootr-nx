@@ -16,10 +16,11 @@ use crate::actors::Tables;
 use crate::checks::{Dropped, actor_list, copy_hash, dst, hash_of, links};
 use crate::foreign::Foreign;
 use crate::gamedata::{GameData, Op};
+use crate::holder_steps;
 use crate::holders::shops::BOARD;
 use crate::known::ItemName;
 use crate::settings::NewGame;
-use crate::shows::{and, by_name, copy_in, gate, not, or, steps, within};
+use crate::shows::{and, by_name, not, or, steps, within};
 
 /// One stand-in on a check slot's shelf.
 pub struct Stand<'a> {
@@ -240,8 +241,8 @@ impl<'a> Shelves<'a> {
     pub fn place(&self, root: &mut Byml) -> Result<bool> {
         let boarded = boards::place(root, &self.boards, boards::hash)?
             | boards::place(root, &self.signs, boards::sign_hash)?;
-        let copied = copy_in(root, &self.copies)?;
-        let signed = copy_in(root, &self.sign_copies)?;
+        let copied = holder_steps::copy_in(root, &self.copies)?;
+        let signed = holder_steps::copy_in(root, &self.sign_copies)?;
         let Some(list) = actor_list(root)? else {
             return Ok(false);
         };
@@ -278,7 +279,7 @@ impl<'a> Shelves<'a> {
         // that stands couldn't be picked. No get plays on a shelf, so none
         // can freeze (#1769). A board nobody picks stays loaded, so it goes
         // up as the slot sells.
-        let gated = gate(root, &self.gates, |actor| actor != BOARD.get())?;
+        let gated = holder_steps::gate(root, &self.gates, |actor| actor != BOARD.get())?;
         Ok(boarded || copied || signed || linked || gated)
     }
 }

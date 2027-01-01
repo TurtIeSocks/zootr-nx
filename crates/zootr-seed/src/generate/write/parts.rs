@@ -611,7 +611,7 @@ impl<'a> Parts<'a> {
             &new_game.foreign,
             &KeyModes::of(new_game),
         )?;
-        ammo::write(romfs, builder, tables, &self.rupees, Lines::of(new_game))
+        crate::ammo_copies::write(romfs, builder, tables, &self.rupees, Lines::of(new_game))
     }
 }
 
