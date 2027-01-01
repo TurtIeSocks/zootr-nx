@@ -88,8 +88,8 @@ rule text.
 
 | A | Goes by | In |
 |---|---|---|
-| Boss, story event, place the rules name | `Beat::Morpha.id()`, `Event::MetZelda.id()`, `Place::MarketChild.name()` | `zootr-ids`, `vocab.rs` |
-| Item a rule asks for or a new game starts with | `Item::Hookshot` | `zootr-ids`, `vocab.rs` |
+| Boss, story event, place the rules name | `Beat::Morpha.id()`, `Event::MetZelda.id()`, `Place::MarketChild.name()` | `zootr-ids`, `vocab/` |
+| Item a rule asks for or a new game starts with | `Item::Hookshot` | `zootr-ids`, `vocab/` |
 | Word of `abilities.toml` | `Ability::StunScrub` | `oot-api`, made from the file |
 | Folder of the logic data | `Area::SpiritTemple` | `oot-api`, made from the folders |
 | Dungeon | `Dungeon::ForestTemple` | `zootr-ids`, `dungeon.rs` |
