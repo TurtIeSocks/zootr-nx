@@ -60,12 +60,26 @@ function contrast(a: string, b: string) {
 /** A text class's token: `text-have-ink` is set by `--have-ink`. */
 const tokenOf = (className: string) => className.replace(/^text-/, "");
 
+/** Every standing's look: the tab's, the map's and a heading's alike. */
+const STANDINGS = [...Object.values(LOOKS), KNOWN];
+
+/** The `@theme inline` block, where a token becomes a `text-*` utility. A
+ * standing whose token has no line here draws in no colour at all, and the
+ * distance tests above still pass. */
+const utilities = () =>
+  /@theme\s+inline\s*\{([^}]*)\}/.exec(readFileSync(CSS, "utf8"))?.[1] ?? "";
+
 test("each standing draws in a colour of its own", () => {
-  const colours = [
-    ...Object.values(LOOKS).map((l) => l.className),
-    KNOWN.className,
-  ];
+  const colours = STANDINGS.map((l) => l.className);
   expect(new Set(colours).size).toBe(colours.length);
+});
+
+test("each standing's colour is a utility the app can draw with", () => {
+  const theme = utilities();
+  for (const { className } of STANDINGS) {
+    const token = tokenOf(className);
+    expect(theme).toContain(`--color-${token}: var(--${token})`);
+  }
 });
 
 for (const { name, block } of THEMES) {
