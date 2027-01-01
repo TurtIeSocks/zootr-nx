@@ -27,7 +27,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 DungeonEntrances::Off,
             ),
             DungeonEntrances::forces,
-        ),
+        )
+        .all_at(DungeonEntrances::OnGanon),
         settings::toggle(
             Setting::ShuffleOverworldEntrances,
             ENTRANCES_PLACE,
@@ -46,7 +47,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 BossEntrances::Off,
             ),
             BossEntrances::forces,
-        ),
+        )
+        .all_at(BossEntrances::On),
         settings::toggle(
             Setting::ShuffleInteriorEntrances,
             ENTRANCES_PLACE,

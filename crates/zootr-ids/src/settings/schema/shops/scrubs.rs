@@ -22,7 +22,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
             Scrubs::label,
         ),
         Scrubs::Off,
-    )];
+    )
+        .all_at(Scrubs::All)];
     defs.extend(price_block(Seller::Scrub));
     defs
 }

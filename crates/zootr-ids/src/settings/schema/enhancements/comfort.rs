@@ -22,7 +22,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 ChestSize::label,
             ),
             ChestSize::Vanilla,
-        ),
+        )
+        .all_at(ChestSize::Matches),
         settings::toggle(
             Setting::ChestLooks,
             COMFORT_PLACE,

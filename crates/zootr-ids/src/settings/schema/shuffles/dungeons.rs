@@ -26,14 +26,16 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 DungeonRewards::label,
             ),
             DungeonRewards::Vanilla,
-        ),
+        )
+        .all_at(DungeonRewards::Anywhere),
         settings::choice(
             Setting::MapsCompasses,
             DUNGEONS_PLACE,
             "Maps and Compasses",
             "Each dungeon's map and compass, as copies that mark their own dungeon wherever Link finds them. Keys stay where they are. With Vanilla each stays in the chest that held it. With Start with them Link holds all 20 from the start, and the 20 chests that held them become checks, each adding the Starting Item Filler to the pool. With Own Dungeon each copy turns up at a check in its own dungeon. With Any Dungeon each copy turns up at a check in any dungeon. With Overworld each copy turns up at a check outside every dungeon. With Anywhere each copy turns up at any check. With any shuffled pick the 20 copies join the pool and their chests become checks",
             MapsCompasses::label,
-        ),
+        )
+        .all_at(MapsCompasses::Anywhere),
         settings::toggle(
             Setting::BossHearts,
             DUNGEONS_PLACE,
@@ -50,7 +52,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
             ),
             &[Requires::on(Setting::Chests)],
             |pick: DungeonKeys| pick == DungeonKeys::OwnDungeon,
-        ),
+        )
+        .all_at(DungeonKeys::Anywhere),
         key_rings_def(),
         settings::any_of(
             &[KeyRings::Off, KeyRings::Random].map(Requires::is),
@@ -71,7 +74,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 "One Gerudo Fortress key for each cell left jailed: four with Normal, one with Fast, none with Freed. With Start, Link holds them from the start, so every cell opens whatever the thieves drop. With Key rings, one ring opens every jailed cell. With Keysanity, each key comes on its own. With Rings or Keysanity, the seed rolls which. The ring or keys turn up at a random check, anywhere. Except with Vanilla, the keys the thieves carry become checks",
                 FortressKeys::label,
             ),
-        ),
+        )
+        .all_at(FortressKeys::Singles),
         schema::base(
             settings::choice(
                 Setting::SilverRupees,
@@ -81,7 +85,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 SilverRupees::label,
             ),
             SilverRupees::Vanilla,
-        ),
+        )
+        .all_at(SilverRupees::Shuffled),
     ]
 }
 
@@ -100,7 +105,7 @@ fn key_rings_def() -> SettingDef {
         KeyRings::Off,
     );
     let picks = |pick: KeyRings| pick != KeyRings::Off;
-    settings::any_of(&shuffled, schema::picks_need(def, &shuffled, picks))
+    settings::any_of(&shuffled, schema::picks_need(def, &shuffled, picks)).all_at(KeyRings::Off)
 }
 
 /// Boss Keys, whose pick of the key rings waits until small keys come as
@@ -121,4 +126,5 @@ fn boss_keys_def() -> SettingDef {
     let def = schema::picks_need(def, &rings, |pick: BossKeys| pick == BossKeys::Rings);
     let chests = [Requires::on(Setting::Chests)];
     schema::picks_need(def, &chests, |pick: BossKeys| pick == BossKeys::OwnDungeon)
+        .all_at(BossKeys::Anywhere)
 }

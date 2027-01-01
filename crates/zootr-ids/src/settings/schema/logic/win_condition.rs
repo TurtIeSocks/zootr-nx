@@ -77,7 +77,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 Trials::label,
             ),
             Trials::AllSix,
-        ),
+        )
+        .all_at(Trials::Done),
         settings::any_of(
             &[Requires::is(Trials::Number)],
             settings::number(

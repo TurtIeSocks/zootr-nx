@@ -68,7 +68,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 Enemies::label,
             ),
             Enemies::Vanilla,
-        )),
+        ))
+        .all_at(Enemies::Shuffled),
         settings::experimental(settings::any_of(
             &[shuffled()],
             settings::choice(

@@ -29,7 +29,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 "How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did. Random rolls 1 to 8 for each shop from the seed",
                 ShopSlots::label,
             ),
-        ),
+        )
+        .all_at(ShopSlots::Eight),
     ];
     defs.extend(price_block(Seller::Shop));
     defs.push(settings::toggle(

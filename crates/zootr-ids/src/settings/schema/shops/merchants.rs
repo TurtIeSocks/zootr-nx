@@ -40,7 +40,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 Beans::label,
             ),
             Beans::Vanilla,
-        ),
+        )
+        .all_at(Beans::Shuffled),
         settings::any_of(
             &[
                 Requires::not(Beans::Vanilla),

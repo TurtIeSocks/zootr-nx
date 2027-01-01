@@ -20,7 +20,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
             "How fast Link moves while he wears the Bunny Hood: his run, a hop out of it and the slide as he stops. 100 is his own speed, 150 half again as fast. Backflips and side hops keep theirs",
             (100, 150, 10),
             100,
-        ),
+        )
+        .all_to(150),
         settings::toggle(
             Setting::DaySkulltulas,
             GAMEPLAY_PLACE,

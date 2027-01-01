@@ -22,7 +22,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
             "Gossip Stone Hints",
             "What each gossip stone tells Link when he reads it. With a pick other than Off, its line names where an item Link needs is, with no first-read talk and no closing rumor. Off, the stones read as in the game: the Mask of Truth, then small talk",
             StoneHints::label,
-        ),
+        )
+        .all_at(StoneHints::Always),
         settings::unless(
             StoneHints::Off,
             settings::choice(

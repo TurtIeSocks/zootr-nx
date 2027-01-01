@@ -5,7 +5,6 @@ use std::sync::LazyLock;
 use super::*;
 
 mod access;
-mod all_picks;
 mod enemies;
 mod enhancements;
 mod hints;
@@ -27,8 +26,6 @@ pub use pool::{ENEMY_SOULS_PLACE, NPC_SOULS_PLACE};
 pub(super) use enhancements::TIME_SAVERS_PLACE;
 pub(super) use pro::{GORON_TUNIC_PLACE, LENS_OF_TRUTH_PLACE, ZORA_TUNIC_PLACE};
 
-use all_picks::all_pick;
-
 /// Every setting, each panel's sections in the order they show. Built once.
 pub fn schema() -> &'static [SettingDef] {
     static ALL: LazyLock<Vec<SettingDef>> = LazyLock::new(defs);
@@ -49,7 +46,6 @@ fn defs() -> Vec<SettingDef> {
     all.extend(pro::pro_defs());
     for d in &mut all {
         d.gives = gives(d);
-        d.all = all_pick(d);
     }
     // Stable, so each section keeps the order its own `defs` gives its rows.
     let shown = place::all();
@@ -141,6 +137,44 @@ mod tests {
                 panic!("{id} is a choice");
             };
             assert!(options.len() == 2 && off.is_some(), "{id} is a switch");
+        }
+    }
+
+    /// What a section's All sets, each a value its setting takes and not its
+    /// default. Key Rings stays at its default, so All swaps rings for keys
+    /// one at a time.
+    #[test]
+    fn each_pick_is_one_its_setting_has_and_isn_t_its_default() {
+        for d in schema().iter().filter(|d| d.all.is_some()) {
+            let all = d.all.clone().unwrap();
+            let takes = match &d.kind {
+                Kind::Choice { options, .. } => options.iter().any(|o| all == *o.id),
+                Kind::Number { min, max, step, .. } => {
+                    snap(all.as_i64().unwrap(), *min, *max, *step).map(Value::from)
+                        == Some(all.clone())
+                }
+                _ => false,
+            };
+            assert!(takes, "{} takes {all}", d.id);
+            let default = all == d.kind.default_value();
+            assert_eq!(default, d.id == Setting::KeyRings, "{}", d.id);
+        }
+    }
+
+    /// A number with no All pick is left at its default, so the default is
+    /// what the original game has.
+    #[test]
+    fn a_number_the_game_has_starts_at_its_vanilla_value() {
+        let vanilla = [
+            (Setting::AnjuCuccoCount, 7),
+            (Setting::BigPoeCount, 10),
+            (Setting::BunnyHoodSpeed, 100),
+            (Setting::DamageMultiplier, 100),
+            (Setting::EnemyHealth, 100),
+            (Setting::EnemySpeed, 100),
+        ];
+        for (id, n) in vanilla {
+            assert_eq!(def(id).kind.default_value(), n, "{id}");
         }
     }
 }

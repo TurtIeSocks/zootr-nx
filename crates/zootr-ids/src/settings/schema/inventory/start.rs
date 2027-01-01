@@ -44,7 +44,8 @@ fn pocket_def() -> SettingDef {
             LinksPocket::label,
         ),
         LinksPocket::Off,
-    );
+    )
+        .all_at(LinksPocket::Anything);
     let rewards = [Requires::not(DungeonRewards::Vanilla)];
     SettingDef {
         randomizes: true,

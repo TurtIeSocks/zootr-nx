@@ -30,7 +30,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 Bombchus::label,
             ),
             Bombchus::BombBag,
-        ),
+        )
+        .all_at(Bombchus::Bag),
         settings::toggle(
             Setting::ShuffleMasks,
             POOL_PLACE,
@@ -43,7 +44,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
             "Ice Traps",
             "Swaps junk (rupees, ammo, recovery hearts) for ice traps. Each looks like an item logic needs until Link gets it, then says FOOL! and freezes him",
             IceTraps::label,
-        ),
+        )
+        .all_at(IceTraps::Some),
         settings::unless(
             IceTraps::Off,
             settings::choice(

@@ -27,7 +27,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 OpenForest::label,
             ),
             OpenForest::Closed,
-        ),
+        )
+        .all_at(OpenForest::Open),
         settings::toggle(
             Setting::OpenForestAdult,
             AREA_PLACE,
@@ -79,7 +80,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 AdultJabu::label,
             ),
             AdultJabu::Off,
-        ),
+        )
+        .all_at(AdultJabu::Always),
         settings::toggle(
             Setting::OpenWaterfall,
             AREA_PLACE,
@@ -119,7 +121,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 DoorOfTime::label,
             ),
             DoorOfTime::Closed,
-        ),
+        )
+        .all_at(DoorOfTime::Open),
         schema::base(
             settings::choice(
                 Setting::GerudoFortress,
@@ -129,7 +132,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 GerudoFortress::label,
             ),
             GerudoFortress::Normal,
-        ),
+        )
+        .all_at(GerudoFortress::Freed),
         // Opens the way, as its section says, and is on with every shuffle.
         SettingDef {
             shuffles: true,

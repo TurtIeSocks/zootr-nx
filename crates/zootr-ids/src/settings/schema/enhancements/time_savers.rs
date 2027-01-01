@@ -44,7 +44,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
             "How many of her seven cuccos Anju needs in the pen before she gives her check. At 7, she wants them all, as in the game",
             (1, CUCCOS, 1),
             CUCCOS,
-        ),
+        )
+        .all_to(1),
         settings::toggle(
             Setting::BowlingAllPrizes,
             TIME_SAVERS_PLACE,
@@ -76,7 +77,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
             "How many Big Poes the Poe collector buys before he gives his last check. At 10, his first comes with the fifth and his last with the tenth, as in the game. At 5 or fewer, both come at once",
             (1, BIG_POES, 1),
             BIG_POES,
-        ),
+        )
+        .all_to(1),
         settings::toggle(
             Setting::ChestGameSureWin,
             TIME_SAVERS_PLACE,

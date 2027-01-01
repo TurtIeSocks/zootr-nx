@@ -67,7 +67,8 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 Frogs::label,
             ),
             Frogs::Off,
-        ),
+        )
+        .all_at(Frogs::All),
         settings::toggle(
             Setting::TradeChain,
             PEOPLE_PLACE,

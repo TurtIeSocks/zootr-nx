@@ -129,8 +129,9 @@ pub struct SettingDef {
     /// Unfinished: the app shows it only with developer tools on, marked
     /// Experimental. The command line takes it either way.
     pub experimental: bool,
-    /// What its section's All sets it to, unless it's a toggle: see
-    /// `schema::all_picks`. With none, All only brings back the player's own.
+    /// What its section's All sets it to, unless it's a toggle: each def
+    /// says its own with [`SettingDef::all_at`] or [`SettingDef::all_to`].
+    /// With none, All only brings back the player's own.
     pub all: Option<Value>,
 }
 
@@ -138,6 +139,20 @@ impl SettingDef {
     /// A setting's value that meets what this one requires, if one does.
     pub fn needed(&self) -> Option<(Setting, Value)> {
         self.requires.iter().find_map(|r| r.value())
+    }
+
+    /// What this section's All sets it to: `pick`, one of its own.
+    #[must_use]
+    pub fn all_at<T: Worded>(mut self, pick: T) -> Self {
+        self.all = Some(pick.word().into());
+        self
+    }
+
+    /// What this section's All sets it to: `n`.
+    #[must_use]
+    pub fn all_to(mut self, n: i32) -> Self {
+        self.all = Some(n.into());
+        self
     }
 
     /// What `settings` hold for this setting, else its default.
