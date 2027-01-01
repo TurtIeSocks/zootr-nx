@@ -47,3 +47,8 @@ clients (`zootr-cli`, the app, `zootr-mcp`).
   get under the limit. `make file-size` checks it.
 - A module with files of its own is `name/mod.rs`, never `name.rs` beside
   `name/`. Clippy denies the other style.
+- An import is one level deep: bring in the module, call through it.
+  `use crate::holder_steps;` with `holder_steps::copy_in(..)`. Writing the whole
+  path at the call, or importing the item so the call is a bare `copy_in(..)`,
+  hides which module owns it. Imports already written move only in a PR whose
+  change is the imports.
