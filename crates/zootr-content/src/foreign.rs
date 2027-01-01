@@ -281,11 +281,12 @@ pub(crate) struct Copied<'a> {
 }
 
 impl Copied<'_> {
-    /// Its pack, built from the dump as [`Self::write`] writes it.
+    /// Its pack, built from the dump as [`Self::write`] writes it, save for
+    /// what the seed had already changed in the item it shows.
     pub(crate) fn pack(&self, romfs: &Romfs, modes: &KeyModes) -> Result<ActorPack> {
         let key = ActorPack::load(romfs, SMALL)?;
-        let built = Built::new(romfs, *self, &key, modes)?;
-        ActorPack::from_bytes(self.name, built.pack())
+        let shown = shown_pack(romfs, self.shows, modes, None)?;
+        ActorPack::from_bytes(self.name, Built::new(*self, &key, shown)?.pack())
     }
 
     /// Writes its pack and [`Self::rows`]. `key` is the small key's pack.
@@ -297,7 +298,8 @@ impl Copied<'_> {
         key: &ActorPack,
         modes: &KeyModes,
     ) -> Result<()> {
-        Built::new(romfs, *self, key, modes)?.write(builder)?;
+        let shown = shown_pack(romfs, self.shows, modes, Some(builder))?;
+        Built::new(*self, key, shown)?.write(builder)?;
         self.rows(tables)
     }
 
@@ -363,18 +365,30 @@ struct Built<'a> {
     files: Vec<NewFile>,
 }
 
+/// The pack of the item a copy shows: the seed's own for one it makes, else
+/// as `mod_pack` has it so far, or the game's. A seed rewrites some items'
+/// own actors before it writes the copies ([`crate::starter_bags`] gives each
+/// Small bag the get its Medium one has), and a copy built from the game's
+/// pack of one loses what the seed gave it: it's held up with nothing turning.
+fn shown_pack(
+    romfs: &Romfs,
+    item: &ItemName,
+    modes: &KeyModes,
+    mod_pack: Option<&ModBuilder>,
+) -> Result<ActorPack> {
+    if let Some(made) = made_pack(romfs, item, modes)? {
+        return Ok(made);
+    }
+    match mod_pack {
+        Some(built) => built.pack(item.get()),
+        None => ActorPack::load(romfs, item),
+    }
+}
+
 impl<'a> Built<'a> {
-    /// `key` is the small key's pack, loaded once for every copy.
-    fn new(
-        romfs: &Romfs,
-        copied: Copied<'a>,
-        key: &'a ActorPack,
-        modes: &KeyModes,
-    ) -> Result<Self> {
-        let shown = match made_pack(romfs, copied.shows, modes)? {
-            Some(made) => made,
-            None => ActorPack::load(romfs, copied.shows)?,
-        };
+    /// `key` is the small key's pack, loaded once for every copy. `shown` is
+    /// the item it shows, as [`shown_pack`] reads it.
+    fn new(copied: Copied<'a>, key: &'a ActorPack, shown: ActorPack) -> Result<Self> {
         let name = copied.name;
         let pouch_like = path_of(key, POUCH)?;
         let pouch_at = renamed(&pouch_like, name);
@@ -493,9 +507,13 @@ mod tests {
     use crate::copies::POUCH_TEXT;
     use crate::dungeon::Dungeon;
     use crate::game::dev_dump;
+    use crate::held::fixture::turns;
     use crate::key_tints;
     use crate::known::{field, item};
+    use crate::names::name_label;
     use crate::paths::model_path;
+    use crate::settings::{NewGame, Setting, Words};
+    use crate::starter_bags;
     use ounce_formats::{Msbt, Part};
     use roead::sarc::Sarc;
 
@@ -632,6 +650,57 @@ mod tests {
         let actor = row(&tables.actor, copy).unwrap();
         let called = actor.get(field::ACTOR_NAME.get()).unwrap();
         assert_eq!(called.as_string().unwrap(), copy.get());
+    }
+
+    /// The seed gives each Small bag the get its Medium one has
+    /// ([`crate::starter_bags`]). A copy built from the game's pack of the
+    /// Small one had none of it, so a chest dealt a trap disguised as the nut
+    /// bag held the bag up, still.
+    #[test]
+    fn a_copy_takes_the_get_the_seed_gave_the_item_it_shows() {
+        let Some(romfs) = dev_dump() else { return };
+        let new_game = NewGame {
+            on: Words::of([Setting::ShuffleNutBag]),
+            ..Default::default()
+        };
+        let trap = Foreign {
+            actor: ItemName::of(&ice_traps::DISGUISED[0]),
+            shows: *item::NUT_BAG_SMALL,
+            model: None,
+            owner: Owner::Trap {
+                label: name_label(&romfs, item::NUT_BAG_SMALL).unwrap().unwrap(),
+                trick: ice_traps::Trick::PLAIN,
+            },
+        };
+        let dir = scratch::dir("zootr-foreign-bag-get");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        starter_bags::write(&romfs, &new_game, &mut builder, &mut tables).unwrap();
+        write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &[trap],
+            &KeyModes::default(),
+        )
+        .unwrap();
+        let read = |rel: &str| builder.read(rel).ok();
+        let small = ActorPack::load(&romfs, item::NUT_BAG_SMALL).unwrap();
+        assert!(
+            !turns(&read, &small),
+            "{} has no get of its own",
+            *item::NUT_BAG_SMALL
+        );
+        let copy = builder.pack(&ice_traps::DISGUISED[0]).unwrap();
+        assert!(turns(&read, &copy), "the copy lost the get the seed wrote");
+        // The animation the seed wrote for the bag, in the copy's own pack.
+        let anim = path_of(&copy, field::ANIMATION_REF).unwrap();
+        let names = format!("{:?}", resolved(&copy, &anim).unwrap());
+        assert!(
+            copy.raw(&anim).is_some()
+                && names.contains(&format!("{}_Animation", *item::NUT_BAG_SMALL)),
+            "{anim}: {names}"
+        );
     }
 
     #[test]
