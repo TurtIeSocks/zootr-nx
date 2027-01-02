@@ -9,7 +9,7 @@ use crate::living::Soul;
 use crate::settings::Setting;
 use crate::vocab::Item;
 
-pub(super) const PEOPLE: [Npc; 7] = [
+pub(super) const PEOPLE: [Npc; 8] = [
     Npc {
         soul: Soul {
             item: Item::ShootingGalleryManSoul,
@@ -155,5 +155,19 @@ pub(super) const PEOPLE: [Npc; 7] = [
             check(Check::LHAdultPondBass18),
             check(Check::LHAdultPondLoach),
         ],
+    },
+    // The scrub at the Lost Woods target: his game starts by shooting the
+    // target, not by talk.
+    Npc {
+        soul: Soul {
+            item: Item::LostWoodsTargetSoul,
+            actor: name::SOUL_LOST_WOODS_TARGET,
+            shown: actor::NPC_SCRUB_DEKU_TARGET_PRACTICE,
+            english: "Lost Woods Target Scrub's Soul",
+            wakes: "the Deku scrub at the Lost Woods target",
+            setting: Setting::NpcSoulsGames,
+            word: Ability::SoulLostWoodsTarget,
+        },
+        rests: &[check(Check::LWTargetInWoods)],
     },
 ];

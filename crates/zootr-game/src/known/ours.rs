@@ -82,6 +82,7 @@ ours! {
     SOUL_DAMPE = "Item_Rando_SoulDampe",
     SOUL_ARCHERY_GERUDO = "Item_Rando_SoulArcheryGerudo",
     SOUL_FISHING_MAN = "Item_Rando_SoulFishingMan",
+    SOUL_LOST_WOODS_TARGET = "Item_Rando_SoulLostWoodsTarget",
     SOUL_KOKIRI_SHOPKEEPER = "Item_Rando_SoulKokiriShopkeeper",
     SOUL_POTION_SHOPKEEPER = "Item_Rando_SoulPotionShopkeeper",
     SOUL_BAZAAR_SHOPKEEPER = "Item_Rando_SoulBazaarShopkeeper",

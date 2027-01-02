@@ -484,6 +484,7 @@ soul-know-it-all-brothers = "item:know-it-all-brothers-soul or setting:npc-souls
 soul-kokiri-shopkeeper = "item:kokiri-shopkeeper-soul or setting:npc-souls-merchants=off"
 soul-lake-scientist = "item:lake-scientist-soul or setting:npc-souls-quests=off"
 soul-link-the-goron = "item:link-the-goron-soul or setting:npc-souls-quests=off"
+soul-lost-woods-target = "item:lost-woods-target-soul or setting:npc-souls-games=off"
 soul-malon = "item:malon-soul or setting:npc-souls-story=off"
 soul-man-on-the-roof = "item:man-on-the-roof-soul or setting:npc-souls-quests=off"
 soul-mask-salesman = "item:mask-salesman-soul or setting:npc-souls-quests=off"
