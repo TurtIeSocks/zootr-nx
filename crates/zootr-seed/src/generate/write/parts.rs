@@ -604,6 +604,8 @@ impl<'a> Parts<'a> {
         crate::door_keys::write_doors(romfs, builder, tables, &mut tags, new_game)?;
         self.dogs.write(builder, tables, &mut tags)?;
         tags.write(builder)?;
+        // Before the copies, so one that shows an ocarina is held up too.
+        held::bind(romfs, builder, tables)?;
         foreign::write(
             romfs,
             builder,

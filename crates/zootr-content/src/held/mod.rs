@@ -88,8 +88,9 @@ fn lent(key: &str) -> bool {
 const PRIORITY: &Name = field::CALC_PRIORITY;
 
 /// Write each item the game leaves out of Link's hands as the lender's
-/// actor with its own parts but `LENT`, carrying the lender's files.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
+/// actor with its own parts but `LENT`, carrying the lender's files. Run
+/// before the copies that may show one ([`crate::foreign`]).
+pub fn bind(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let lender = ActorPack::load(romfs, LENDER)?;
     let like = actors::actor_path(LENDER);
     let lender_actor = actors::raw(&lender, &like)?;
@@ -118,6 +119,11 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
         tables.add_heaps(name, LENDER)?;
         tables.take(name, LENDER, &[PRIORITY.get()])?;
     }
+    Ok(())
+}
+
+/// Write the get copy of each item whose own actor has no get turn.
+pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     for (unturned, getter) in UNTURNED {
         let item = ActorPack::load(romfs, unturned)?;
         let name = get_copy(unturned);
@@ -178,6 +184,7 @@ mod tests {
         let dir = scratch::dir(&format!("zootr-held-{test}"));
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let mut tables = Tables::load(romfs).unwrap();
+        bind(romfs, &mut builder, &mut tables).unwrap();
         write(romfs, &mut builder, &mut tables).unwrap();
         builder.finish().unwrap();
         (dir, tables)
