@@ -136,7 +136,7 @@ fn out_of_scope(why: &str, kinds: &[&str]) -> bool {
 /// Every reason a check in play has no trigger, the first that fits a check
 /// its own. One that gets a trigger comes off, and a new check goes on only
 /// when nothing can take it.
-pub const NO_TRIGGER: [Untried; 7] = [
+pub const NO_TRIGGER: [Untried; 8] = [
     Untried {
         name: "maps no warp reaches",
         is: |_, why| why.starts_with("no arrival point"),
@@ -175,6 +175,12 @@ pub const NO_TRIGGER: [Untried; 7] = [
         is: |s, _| s.holder == pickups::THIEF,
         checks: 4,
         why: "the carpenters' flow brings her key once she's beaten",
+    },
+    Untried {
+        name: "cracked walls and floors",
+        is: |s, _| pickups::WALLS.places(&s.holder),
+        checks: 48,
+        why: "a bomb or the hammer breaks one, and the sweep hasn't been taught where to stand",
     },
     Untried {
         name: "one of a kind",
