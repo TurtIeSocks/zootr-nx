@@ -228,11 +228,21 @@ words! {
         Trees = "trees";
         Hives = "hives";
         ButterflyFairies = "butterfly-fairies";
+        /// Each fairy lying loose in the world.
+        LooseFairies = "loose-fairies";
+        /// Each fairy of the fairy fountains, back with every load.
+        FairyFountainFairies = "fairy-fountain-fairies";
+        /// Each fairy a song calls up from a Gossip Stone.
+        GossipStoneFairies = "gossip-stone-fairies";
+        /// Each fairy Song of Storms calls up at a planted bean sprout.
+        BeanSproutFairies = "bean-sprout-fairies";
+        /// Each fairy the Sun's Song and Song of Storms call up at their
+        /// own spots.
+        SongSpotFairies = "song-spot-fairies";
         /// Each group of enemies whose first defeat is a check.
         EnemyDropsSmall = "enemy-drops-small";
         EnemyDropsTough = "enemy-drops-tough";
         EnemyDropsMiniBosses = "enemy-drops-mini-bosses";
-        Fairies = "fairies";
         Cows = "cows";
         Signs = "signs";
         /// A spot both ages have a copy of is one check.
@@ -385,6 +395,16 @@ pub const FILLERS: [Setting; crate::checks::Filler::SOURCES] = [
     Setting::FillerRefills,
     Setting::FillerKeys,
     Setting::FillerStarted,
+];
+
+/// Each kind of fairy, each with its own switch, in the order the app shows
+/// them. The butterflies have their own ([`Setting::ButterflyFairies`]).
+pub const FAIRIES: [Setting; 5] = [
+    Setting::LooseFairies,
+    Setting::FairyFountainFairies,
+    Setting::GossipStoneFairies,
+    Setting::BeanSproutFairies,
+    Setting::SongSpotFairies,
 ];
 
 /// The House of Skulltula's rewards, by the tokens each asks for.

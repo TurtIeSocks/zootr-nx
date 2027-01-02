@@ -1,12 +1,13 @@
-//! Fairies as checks (`fairies`, fairies spec): each fairy placed in the
-//! world holds a check, given once Link touches it.
+//! Fairies as checks (the fairies spec): each fairy placed in the world
+//! holds a check, given once Link touches it. Each kind ([`Family`]) has a
+//! setting of its own, so each is dealt on its own.
 //!
-//! 199 placements, of three actors. The 30 [`item::OBJ_FAIRY`] (Desert
-//! Colossus's oasis, the Graveyard's fountain) and the 113
-//! [`item::OBJ_FAIRY_SPIRIT`] (each called up by a song at a Gossip
-//! Stone, a bean sprout or a song spot) are keyed: once taken, they stay
-//! gone. The 56 fairies of the fairy fountains come back with every load
-//! ([`RESPAWNING`]). Each brings a Fairy to the pool, the one Link gets
+//! 199 placements, of three actors. The 30 loose [`crate::known::item::OBJ_FAIRY`]
+//! (Desert Colossus's oasis, the Graveyard's fountain) and the 113
+//! [`crate::known::item::OBJ_FAIRY_SPIRIT`] (each called up by a song at a
+//! Gossip Stone, a bean sprout or a song spot) are keyed: once taken, they
+//! stay gone. The 56 fairies of the fairy fountains come back with every
+//! load ([`RESPAWNING`]). Each brings a Fairy to the pool, the one Link gets
 //! from it in the vanilla game.
 //!
 //! Each fairy has its `Rando_Fairy_Got` Bool ([`flags`]), which the
@@ -29,7 +30,6 @@ use zootr_hook::Spot;
 use crate::checks::{self, Dropped};
 use crate::fish::look::{self, HOSTS, Host};
 use crate::fish::{Display, Holder};
-use crate::known::item;
 use crate::made::Items;
 
 pub use crate::holders::fairies::*;
@@ -116,19 +116,17 @@ fn host_of(f: &Fairy) -> Result<&'static Host> {
 }
 
 /// Each copy in `display`, by the placement whose key it copies: its
-/// holder's, or for a fountain's fairy, which has none, the first loose
-/// fairy's.
-pub fn keyed(display: &Display, fairies: &[Fairy]) -> Result<Vec<(u64, u64)>> {
+/// holder's, or for a fountain's fairy, which has none, `loose`: the first
+/// loose fairy of the world, which stands whatever's dealt.
+pub fn keyed(display: &Display, fairies: &[Fairy], loose: Option<u64>) -> Result<Vec<(u64, u64)>> {
     let respawning: HashSet<u64> = (fairies.iter())
         .filter(|f| f.respawns())
         .map(|f| f.hash)
         .collect();
-    let mut loose = (fairies.iter()).filter(|f| *item::OBJ_FAIRY == *f.actor);
-    let like = loose.next().map(|f| f.hash);
     (display.copies().iter())
         .map(|&(holder, copy)| match respawning.contains(&holder) {
             true => Ok((
-                like.context("no loose fairy to key a fountain's like")?,
+                loose.context("no loose fairy to key a fountain's like")?,
                 copy,
             )),
             false => Ok((holder, copy)),
@@ -182,7 +180,7 @@ mod tests {
         // A fountain's fairy draws as a loose fairy, keyed like one: its own
         // placement has no key.
         assert!(std::ptr::eq(host_of(&fountain).unwrap(), &look::FAIRY));
-        let pairs = keyed(&d, &some).unwrap();
+        let pairs = keyed(&d, &some, loose_key(&some)).unwrap();
         for k in [1, 2] {
             let h = crate::checks::copy_hash(fountain.hash, k);
             assert!(pairs.contains(&(oasis.hash, h)));
@@ -193,6 +191,26 @@ mod tests {
         let kept: Vec<_> = d.spots.iter().filter(|s| s.placed == oasis.hash).collect();
         assert_eq!(kept.len(), 1);
         assert_eq!(kept[0].flag, murmur3(oasis.got()));
+    }
+
+    /// With the loose fairies left as the game plays them, a fountain's copy
+    /// still borrows a key: the first loose fairy of the world, not of the
+    /// dealt.
+    #[test]
+    fn a_fountain_fairy_keys_like_a_loose_fairy_left_out_of_the_shuffle() {
+        let Some(romfs) = dev_dump() else { return };
+        let all = find(&romfs).unwrap();
+        let loose = loose_key(&all).unwrap();
+        let fountain = (all.iter()).find(|f| f.respawns()).unwrap().clone();
+        let dealt = [fountain.clone()];
+        let drops = HashMap::from([(fountain.hash, Dropped::from(item::HOOKSHOT))]);
+        let game = NewGame::default();
+        let items = Items::new(&game, &[]);
+        let d = display(&romfs, &dealt, &drops, &items).unwrap();
+        let pairs = keyed(&d, &dealt, Some(loose)).unwrap();
+        assert!(!dealt.iter().any(|f| f.hash == loose), "it isn't dealt");
+        assert!(!pairs.is_empty(), "the copies have keys");
+        assert!(pairs.iter().all(|&(of, _)| of == loose), "{pairs:?}");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! The World section: which places and things in the world give a check.
 
-use crate::settings::{Place, Role, Setting, SettingDef, place, schema};
+use crate::settings::{FAIRIES, Place, Role, Setting, SettingDef, place, schema};
 
 use super::SHUFFLES_GROUP;
 
@@ -11,8 +11,40 @@ pub(crate) const WORLD_PLACE: Place = place::rows(
     "Which places and things in the world give a check",
 );
 
+/// Where each of [`FAIRIES`] is, in the same order: its label, and the words
+/// that say where they are.
+const FAIRY_KINDS: [(&str, &str); FAIRIES.len()] = [
+    (
+        "Loose Fairies",
+        "lying loose in the world: the 14 at the Desert Colossus's oasis and the 16 in the Graveyard",
+    ),
+    ("Fairy Fountain Fairies", "at a fairy fountain"),
+    (
+        "Gossip Stone Fairies",
+        "a song calls up from a Gossip Stone",
+    ),
+    (
+        "Bean Sprout Fairies",
+        "Song of Storms calls up at a planted bean sprout",
+    ),
+    (
+        "Song Spot Fairies",
+        "the Sun's Song and Song of Storms call up at their own spots",
+    ),
+];
+
+/// A toggle for each kind of fairy, each dealing its own on its own.
+fn fairy_defs() -> impl Iterator<Item = SettingDef> {
+    (FAIRIES.into_iter()).zip(FAIRY_KINDS).map(|(id, (label, about))| {
+        let description = format!(
+            "Each fairy {about} is a check. It wears the item it holds, and Link gets it by touching it"
+        );
+        schema::toggle(id, WORLD_PLACE, label, description.leak())
+    })
+}
+
 pub(super) fn defs() -> Vec<SettingDef> {
-    vec![
+    let mut defs = vec![
         schema::toggle(
             Setting::Chests,
             WORLD_PLACE,
@@ -37,12 +69,9 @@ pub(super) fn defs() -> Vec<SettingDef> {
             "Butterfly Fairies",
             "Each butterfly that turns into a fairy is a check. Hold out a Deku Stick near it, as you do now, and it turns into what it holds instead of a fairy",
         ),
-        schema::toggle(
-            Setting::Fairies,
-            WORLD_PLACE,
-            "Fairies",
-            "Each fairy is a check: the loose ones, those at fairy fountains, and those a song calls from a Gossip Stone, a song spot or a bean sprout. It wears the item it holds, and Link gets it by touching it",
-        ),
+    ];
+    defs.extend(fairy_defs());
+    defs.extend([
         schema::toggle(
             Setting::Cows,
             WORLD_PLACE,
@@ -79,5 +108,6 @@ pub(super) fn defs() -> Vec<SettingDef> {
             "Merge Child and Adult Checks",
             "A pot, rock, sign and the like that stands in the same spot for child and adult Link is one check, not two. Either age can get it, and then it's done for both. Off, each age's is a check of its own",
         ),
-    ]
+    ]);
+    defs
 }

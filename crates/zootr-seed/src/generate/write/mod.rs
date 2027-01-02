@@ -61,6 +61,9 @@ struct Reads {
     signs: Vec<crate::signs::Sign>,
     /// The fairies, when they give what's dealt.
     fairies: Vec<fairies::Fairy>,
+    /// The first loose fairy of the world, whose key a fountain fairy's
+    /// copy borrows (`fairies::keyed`): it stands whatever's dealt.
+    loose: Option<u64>,
     pieces: Vec<ItemCheck>,
     /// Which placements count as which check.
     links: &'static Links,
@@ -123,8 +126,11 @@ impl Reads {
             signs = crate::signs::find(romfs)?;
             signs.iter_mut().for_each(|s| s.check = links.main(s.hash));
         }
-        if new_game.on.has(Setting::Fairies) {
-            fairies = fairies::find(romfs)?;
+        let mut loose = None;
+        if fairies::any_dealt(&new_game.on) {
+            let all = fairies::find(romfs)?;
+            loose = fairies::loose_key(&all);
+            fairies = fairies::dealt(&all, &new_game.on).cloned().collect();
             (fairies.iter_mut()).for_each(|f| f.check = links.main(f.hash));
         }
         let pieces = pickups::dealt(romfs, new_game)?;
@@ -146,6 +152,7 @@ impl Reads {
             fish,
             signs,
             fairies,
+            loose,
             pieces,
             links,
             levels: levels(romfs, drops, new_game, &twins)?,

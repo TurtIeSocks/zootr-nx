@@ -121,7 +121,7 @@ hash = 16340216739483509937
 part = "b"
 guess = true
 
-# The fairies (fairies setting).
+# The fairies (each kind with its own setting).
 [[check]]
 hash = 7320279038967913956
 part = "am"

@@ -165,7 +165,7 @@ hash = 4826518667068841696
 guess = true
 part = "ak"
 
-# The fairies (fairies setting).
+# The fairies (each kind with its own setting).
 [[check]]
 hash = 12720837946073056677
 needs = "gossip-stone-song"

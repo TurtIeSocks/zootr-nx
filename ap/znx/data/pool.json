@@ -2893,17 +2893,93 @@
     {
       "adds": [
         {
-          "count": 199,
+          "count": 12,
           "when": {
-            "setting": "fairies"
+            "setting": "song-spot-fairies"
           }
         },
         {
-          "count": -88,
+          "count": -3,
           "when": {
             "all": [
               {
-                "setting": "fairies"
+                "setting": "song-spot-fairies"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
+          "count": 20,
+          "when": {
+            "setting": "bean-sprout-fairies"
+          }
+        },
+        {
+          "count": -10,
+          "when": {
+            "all": [
+              {
+                "setting": "bean-sprout-fairies"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
+          "count": 81,
+          "when": {
+            "setting": "gossip-stone-fairies"
+          }
+        },
+        {
+          "count": -36,
+          "when": {
+            "all": [
+              {
+                "setting": "gossip-stone-fairies"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
+          "count": 56,
+          "when": {
+            "setting": "fairy-fountain-fairies"
+          }
+        },
+        {
+          "count": -24,
+          "when": {
+            "all": [
+              {
+                "setting": "fairy-fountain-fairies"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
+          "count": 30,
+          "when": {
+            "setting": "loose-fairies"
+          }
+        },
+        {
+          "count": -15,
+          "when": {
+            "all": [
+              {
+                "setting": "loose-fairies"
               },
               {
                 "setting": "merge-ages"

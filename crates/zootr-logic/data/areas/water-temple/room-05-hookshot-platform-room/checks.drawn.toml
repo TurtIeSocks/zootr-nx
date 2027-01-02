@@ -1,7 +1,7 @@
 # Moved from derive by `zootr logic move` (hand-owned places spec).
 # Edit it here; checks.toml overrides it.
 
-# The fairies (fairies setting).
+# The fairies (each kind with its own setting).
 [[check]]
 hash = 12050942875856869599
 needs = "suns-song"

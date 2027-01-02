@@ -233,7 +233,7 @@ needs = "always"
 why = "in reach from its room"
 guess = true
 
-# The fairies (fairies setting).
+# The fairies (each kind with its own setting).
 [[check]]
 hash = 12960547196297036508
 part = "aj"

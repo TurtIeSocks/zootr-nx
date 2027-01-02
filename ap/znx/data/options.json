@@ -1698,10 +1698,38 @@
   },
   {
     "default": false,
-    "description": "Each fairy is a check: the loose ones, those at fairy fountains, and those a song calls from a Gossip Stone, a song spot or a bean sprout. It wears the item it holds, and Link gets it by touching it",
-    "id": "fairies",
+    "description": "Each fairy lying loose in the world: the 14 at the Desert Colossus's oasis and the 16 in the Graveyard is a check. It wears the item it holds, and Link gets it by touching it",
+    "id": "loose-fairies",
     "kind": "toggle",
-    "label": "Fairies"
+    "label": "Loose Fairies"
+  },
+  {
+    "default": false,
+    "description": "Each fairy at a fairy fountain is a check. It wears the item it holds, and Link gets it by touching it",
+    "id": "fairy-fountain-fairies",
+    "kind": "toggle",
+    "label": "Fairy Fountain Fairies"
+  },
+  {
+    "default": false,
+    "description": "Each fairy a song calls up from a Gossip Stone is a check. It wears the item it holds, and Link gets it by touching it",
+    "id": "gossip-stone-fairies",
+    "kind": "toggle",
+    "label": "Gossip Stone Fairies"
+  },
+  {
+    "default": false,
+    "description": "Each fairy Song of Storms calls up at a planted bean sprout is a check. It wears the item it holds, and Link gets it by touching it",
+    "id": "bean-sprout-fairies",
+    "kind": "toggle",
+    "label": "Bean Sprout Fairies"
+  },
+  {
+    "default": false,
+    "description": "Each fairy the Sun's Song and Song of Storms call up at their own spots is a check. It wears the item it holds, and Link gets it by touching it",
+    "id": "song-spot-fairies",
+    "kind": "toggle",
+    "label": "Song Spot Fairies"
   },
   {
     "default": false,

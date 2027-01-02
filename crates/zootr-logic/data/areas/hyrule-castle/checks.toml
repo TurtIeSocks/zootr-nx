@@ -124,22 +124,22 @@ name = "HC Castle Door Tree"
 hash = 14682910199250480023
 name = "HC Gate Tree"
 
-# The fairies (fairies setting). Each stone's need is its drawn entry's.
+# The Gossip Stone fairies (gossip-stone-fairies setting). Each stone's need is its drawn entry's.
 
 [[check]]
 hash = 8320038610585452943
 name = "HC Gossip Stone 1 Fairy"
-setting = "fairies"
+setting = "gossip-stone-fairies"
 
 [[check]]
 hash = 12087999330076279372
 name = "HC Gossip Stone 2 Fairy"
-setting = "fairies"
+setting = "gossip-stone-fairies"
 
 [[check]]
 hash = 7042116817046170529
 name = "HC Gossip Stone 3 Fairy"
-setting = "fairies"
+setting = "gossip-stone-fairies"
 
 [[check]]
 hash = 12986670475511585134

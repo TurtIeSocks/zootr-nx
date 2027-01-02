@@ -345,6 +345,12 @@ Which places and things in the world give a check.
 | Chests | Each chest is a check, Dampe's race and the Treasure Chest Game's prize included. Off, a chest holds what it always does and the other checks shuffle among themselves, though a starting item's chest holds the Starting Item Filler |
 | Freestanding Heart Pieces | The fourteen heart pieces lying out in the world are checks. One that holds something else shows it, spinning where the piece was |
 | Loose Items | Every rupee and Recovery Heart lying loose in the world is a check, and so are the Deku Nut, Seed and Stick on Lake Hylia's bed. Each is taken once, as in the game. One that holds something else shows it where the rupee or heart was |
+| Butterfly Fairies | Each butterfly that turns into a fairy is a check. Hold out a Deku Stick near it, as you do now, and it turns into what it holds instead of a fairy |
+| Loose Fairies | Each fairy lying loose in the world is a check: the 14 at the Desert Colossus's oasis and the 16 in the Graveyard. It wears the item it holds, and Link gets it by touching it |
+| Fairy Fountain Fairies | Each fairy at a fairy fountain is a check. It wears the item it holds, and Link gets it by touching it |
+| Gossip Stone Fairies | Each fairy a song calls up from a Gossip Stone is a check. It wears the item it holds, and Link gets it by touching it |
+| Bean Sprout Fairies | Each fairy Song of Storms calls up at a planted bean sprout is a check. It wears the item it holds, and Link gets it by touching it |
+| Song Spot Fairies | Each fairy the Sun's Song and Song of Storms call up at their own spots is a check. It wears the item it holds, and Link gets it by touching it |
 | Cows | Each of the eight cows gives a check once, for Epona's Song. After that it gives milk, which still needs a bottle |
 | Fishsanity | Each of the fishing pond's 19 fish is a check at each age, 38 in all: the first time Link lands that fish, kept or let go. After that it bites as before, and the size prizes stay as they are |
 | Master Sword | The pedestal holds an item from the pool, and the Master Sword can turn up anywhere. Pulling or returning the sword still travels through time without it. Adult Link without it has no sword |

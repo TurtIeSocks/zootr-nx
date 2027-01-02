@@ -76,7 +76,7 @@ evidence = [
     "fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis",
 ]
 
-# The fairies (fairies setting).
+# The fairies (each kind with its own setting).
 [[check]]
 hash = 13530057790717272110
 needs = "gossip-stone-song"

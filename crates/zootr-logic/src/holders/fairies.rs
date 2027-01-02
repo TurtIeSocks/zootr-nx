@@ -17,6 +17,7 @@ use crate::checks::{
 };
 use crate::known::{ActorName, AreaName, ItemName, actor, field, item};
 use crate::per_dump::PerDump;
+use crate::settings::{Setting, Words};
 use crate::shows::NAME;
 use crate::world::{Presence, presence_of};
 
@@ -41,6 +42,81 @@ pub const SUN_SPOT: &ActorName = actor::FAIRY_SPIRIT_APPEAR_POINT_SUN_SONG;
 pub const STORM_SPOT: &ActorName = actor::FAIRY_SPIRIT_APPEAR_POINT_STORM_SONG;
 /// The soft soils whose Song of Storms calls a bean's spirit up.
 pub const SOILS: [&ActorName; 2] = [actor::OBJ_SMALL_FARM_A_01, actor::OBJ_SMALL_FARM_A_02];
+
+/// Each kind of fairy, each dealt by a setting of its own.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Family {
+    /// The fairies lying loose in the world ([`item::OBJ_FAIRY`]).
+    Loose,
+    /// The fairy fountains' ([`RESPAWNING`]), back with every load.
+    Fountain,
+    /// The spirits a song calls up from a Gossip Stone ([`STONE`]).
+    Stone,
+    /// The spirits Song of Storms calls up at a planted bean sprout ([`SOILS`]).
+    Bean,
+    /// The spirits at the Sun's Song and Song of Storms spots ([`SUN_SPOT`],
+    /// [`STORM_SPOT`]).
+    Spot,
+}
+
+/// Every kind, in the order the app shows them.
+pub const FAMILIES: [Family; 5] = [
+    Family::Loose,
+    Family::Fountain,
+    Family::Stone,
+    Family::Bean,
+    Family::Spot,
+];
+
+impl Family {
+    /// The setting that deals this kind.
+    pub fn setting(self) -> Setting {
+        match self {
+            Self::Loose => Setting::LooseFairies,
+            Self::Fountain => Setting::FairyFountainFairies,
+            Self::Stone => Setting::GossipStoneFairies,
+            Self::Bean => Setting::BeanSproutFairies,
+            Self::Spot => Setting::SongSpotFairies,
+        }
+    }
+
+    /// Whether `on` has this kind's setting on.
+    pub fn dealt(self, on: &Words) -> bool {
+        on.has(self.setting())
+    }
+}
+
+/// The kind fairy `f`'s placement belongs to.
+pub fn family(f: &Fairy) -> Family {
+    if is_respawning(&f.actor) {
+        return Family::Fountain;
+    }
+    match (f.soil, f.caller) {
+        (Some(_), _) => Family::Bean,
+        (None, Some(c)) if c.actor == STONE => Family::Stone,
+        (None, Some(_)) => Family::Spot,
+        // A fairy no song calls up stands where it is.
+        (None, None) => Family::Loose,
+    }
+}
+
+/// The fairies of the kinds `on` deals.
+pub fn dealt<'a>(fairies: &'a [Fairy], on: &Words) -> impl Iterator<Item = &'a Fairy> {
+    fairies.iter().filter(|f| family(f).dealt(on))
+}
+
+/// Whether `on` deals any kind of fairy.
+pub fn any_dealt(on: &Words) -> bool {
+    FAMILIES.into_iter().any(|f| f.dealt(on))
+}
+
+/// The first loose fairy's placement: the key a fountain fairy's copy
+/// borrows (`fairies::keyed`), which stands whatever's dealt.
+pub fn loose_key(fairies: &[Fairy]) -> Option<u64> {
+    (fairies.iter())
+        .find(|f| *item::OBJ_FAIRY == *f.actor)
+        .map(|f| f.hash)
+}
 
 /// One fairy's placement.
 #[derive(Clone, Debug, PartialEq)]
@@ -236,8 +312,9 @@ fn read(romfs: &Romfs) -> Result<Vec<Fairy>> {
 }
 
 /// One check per fairy.
-pub fn checks(fairies: &[Fairy]) -> Vec<ItemCheck> {
-    (fairies.iter())
+pub fn checks<'a>(fairies: impl IntoIterator<Item = &'a Fairy>) -> Vec<ItemCheck> {
+    fairies
+        .into_iter()
         .map(|f| {
             let mut check = checks::event_check(
                 f.file.clone(),
@@ -283,6 +360,39 @@ pub fn flag_at(holder: &str, hash: u64) -> Option<String> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::settings::At;
+
+    /// Each kind has its own switch: 30 loose, 56 of the fairy fountains,
+    /// 81 at a Gossip Stone, 20 at a bean sprout, 12 at a song spot.
+    #[test]
+    fn each_kind_of_fairy_is_one_of_the_five() {
+        let Some(romfs) = dev_dump() else { return };
+        let fairies = find(&romfs).unwrap();
+        let of = |want: Family| (fairies.iter()).filter(|f| family(f) == want).count();
+        assert_eq!(FAMILIES.map(of), [30, 56, 81, 20, 12]);
+        assert_eq!(fairies.len(), 199);
+    }
+
+    /// One switch deals its kind alone, and none deals nothing.
+    #[test]
+    fn one_switch_deals_only_its_kind_of_fairy() {
+        let Some(romfs) = dev_dump() else { return };
+        let fairies = find(&romfs).unwrap();
+        for want in FAMILIES {
+            let on = Words::of([At::On(want.setting())]);
+            let dealt: Vec<_> = dealt(&fairies, &on).collect();
+            assert_eq!(
+                dealt.len(),
+                (fairies.iter()).filter(|f| family(f) == want).count(),
+                "{want:?}"
+            );
+            assert!(dealt.iter().all(|f| family(f) == want), "{want:?}");
+        }
+        let none = Words::of::<At>([]);
+        assert_eq!(dealt(&fairies, &none).count(), 0);
+        assert!(!any_dealt(&none));
+        assert!(any_dealt(&Words::of([At::On(Setting::SongSpotFairies)])));
+    }
 
     #[test]
     fn the_story_places_199_fairies_143_of_them_keyed() {

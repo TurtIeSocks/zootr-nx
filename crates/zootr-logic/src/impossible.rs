@@ -136,7 +136,6 @@ pub fn every_kind() -> crate::settings::Settings {
     const KINDS: &[Setting] = &[
         Setting::BossHearts,
         Setting::ButterflyFairies,
-        Setting::Fairies,
         Setting::Chests,
         Setting::Cows,
         Setting::Crates,
@@ -166,8 +165,11 @@ pub fn every_kind() -> crate::settings::Settings {
         Setting::Songs,
         Setting::TradeChain,
     ];
-    let mut settings: crate::settings::Settings =
-        (KINDS.iter()).map(|&id| (id, true.into())).collect();
+    // Each kind of fairy has a switch of its own: see [`FAIRIES`].
+    let mut settings: crate::settings::Settings = (KINDS.iter())
+        .map(|&id| (id, true.into()))
+        .chain((crate::settings::FAIRIES.iter()).map(|&id| (id, true.into())))
+        .collect();
     settings.set(Setting::Beans, Beans::Shuffled);
     settings.set(Setting::Frogs, Frogs::All);
     settings.set(Setting::Scrubs, Scrubs::All);

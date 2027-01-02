@@ -1553,7 +1553,7 @@ name = "LH Sun Adult Sign"
 hash = 2104658804090987961
 name = "LH Sun Child Sign"
 
-# The fairies (fairies setting).
+# The fairies (each kind with its own setting).
 
 [[check]]
 hash = 238778574730601349
