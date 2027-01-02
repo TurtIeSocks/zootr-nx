@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { BuildOverview } from "@/features/generate/build-overview";
 import { GenerateSteps } from "@/features/generate/generate-steps";
+import { PreviewLine } from "@/features/generate/preview-line";
 import { useRunSource } from "@/features/generate/run-source";
 import { SaveFavorite } from "@/features/generate/save-favorite";
 import type { Source } from "@/lib/drift";
@@ -40,6 +41,7 @@ export function RunSettings({ row }: { row: RunRow }) {
         </DropdownMenu>
         <SaveFavorite />
       </div>
+      <PreviewLine />
       <BuildOverview row={row} spot="settings" />
     </section>
   );

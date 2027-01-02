@@ -381,6 +381,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             targets::check_target,
             targets::detect_target,
             seeds::plando_options,
+            seeds::seed_preview,
             colors::colors_catalog,
             colors::colors_draw,
             colors::colors_follow,

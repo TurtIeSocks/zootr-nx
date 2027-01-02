@@ -5,6 +5,7 @@ import { Fold } from "@/components/fold";
 import { PageHeader } from "@/components/page-header";
 import { ApBadge, ExperimentalBadge, UntestedBadge } from "@/components/row";
 import { divided } from "@/components/styles";
+import { PreviewLine } from "@/features/generate";
 import { FirstRunBanner } from "@/features/onboarding";
 import { GROUP_HELP } from "@/lib/help-topics";
 import { useRun } from "@/lib/request";
@@ -52,6 +53,7 @@ export function GroupPage({ group }: GroupPageProps) {
           </>
         }
       />
+      <PreviewLine />
       <FirstRunBanner />
       <Grids group={group} />
       <Sections group={group} />

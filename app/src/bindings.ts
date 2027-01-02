@@ -93,6 +93,12 @@ export const commands = {
 	 */
 	plandoOptions: (scope: Scope) => typedError<PlandoOptions, string>(__TAURI_INVOKE("plando_options", { scope })),
 	/**
+	 *  How many checks the draft of `scope` deals, how many of them the shuffle
+	 *  moves, and how many hold something other than junk. The numbers a seed's
+	 *  summary gives, read before it's dealt.
+	 */
+	seedPreview: (scope: Scope) => typedError<Preview, string>(__TAURI_INVOKE("seed_preview", { scope })),
+	/**
 	 *  Every palette, and why this dump can't paint one through the mods of
 	 *  `scope`'s draft, read with game assets on (without them, none is
 	 *  checked).
@@ -3773,6 +3779,25 @@ export type PopShape = {
 	size: [number, number] | null,
 	/**  Where it sits on the game and when it shows, as an overlay. */
 	overlay: OverlayShape,
+};
+
+/**
+ *  How many checks a draft's settings deal, and what the pool puts in them.
+ *  The same numbers a seed's summary gives once it's dealt.
+ */
+export type Preview = {
+	/**
+	 *  Every check the settings deal, one per hash: what a seed's summary
+	 *  counts as its checks.
+	 */
+	checks: number,
+	/**
+	 *  Of `checks`, how many the shuffle deals out. The rest keep the item
+	 *  the vanilla game has there.
+	 */
+	shuffled: number,
+	/**  Of `shuffled`, how many hold something other than junk. */
+	real: number,
 };
 
 /**  A run's progress. */
