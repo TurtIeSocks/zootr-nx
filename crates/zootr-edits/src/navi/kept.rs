@@ -3,7 +3,7 @@ use crate::known::{EntryName, FlowName, entry, flow, scene};
 /// Entries that do make Navi talk, and are left alone: she answers what Link
 /// asked or checked, speaks inside a conversation he started, or the talk is
 /// the get, the menu or the scene he chose. Each row says which.
-pub const ASKED: [(&FlowName, &[&EntryName]); 14] = [
+pub const ASKED: [(&FlowName, &[&EntryName]); 17] = [
     // The Melody of Shine scene's own lines, reached from the sages' flow.
     (flow::ALL_SAGE, &[entry::MELODY_OF_SHINE]),
     // Navi's lines inside the Darunia Jr. conversation.
@@ -63,6 +63,26 @@ pub const ASKED: [(&FlowName, &[&EntryName]); 14] = [
             entry::DUNGEON_WARP_CHOICES_BASIC,
             entry::DUNGEON_WARP_CHOICES_SEQUENCE,
             entry::DUNGEON_WARP_CHOICES_SPIRIT_TEMPLE,
+        ],
+    ),
+    // The bed's menu, which she asks: stepped over, a bed does nothing.
+    (
+        flow::LINK_SLEEP_IN_BED,
+        &[entry::ENTRY_POINT0, entry::COMMON_BED],
+    ),
+    // Farore's Wind inside Ingo's race: whether to leave it. Her only line
+    // in the spell, and the rest of its menu isn't hers.
+    (flow::WARP_EVENT, &[entry::FARORE_WIND]),
+    // The Dream World's menu, which Link opens by asking about the enemy:
+    // rematch, leave or carry on.
+    (
+        flow::DREAM_BOSS_STAGE,
+        &[
+            flow::NAVI_HINT_REMATCH.entry(),
+            entry::NAVI_HINT_REMATCH_SUB,
+            entry::DREAM_NAVI_01,
+            entry::DREAM_NAVI_02,
+            entry::DREAM_NAVI_03,
         ],
     ),
     // The Kokiri egg's own get, the owl's own line, the amiibo guide the

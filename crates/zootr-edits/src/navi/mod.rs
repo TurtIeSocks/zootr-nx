@@ -221,6 +221,27 @@ mod tests {
         }
     }
 
+    /// Quieting answers a question for Link, so a menu he opened goes dead or
+    /// always picks its first row (the bed, Farore's Wind). Only these two
+    /// may be: leaving the training ground, and reading a note he checked.
+    #[test]
+    fn only_these_questions_are_answered_for_link() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let asking: BTreeSet<&str> = FORCED
+            .iter()
+            .filter(|(name, entries)| {
+                let flow = flows::load(&romfs, name).unwrap().unwrap();
+                let reached = reached(&flow, entries).unwrap();
+                reached.into_iter().any(|e| asks(&flow, e))
+            })
+            .map(|(name, _)| name.get())
+            .collect();
+        let answered = [flow::SAGE_OF_SPIRIT.get(), flow::HRL_FIELD_NOTE_00.get()];
+        assert_eq!(asking, BTreeSet::from(answered));
+    }
+
     #[test]
     fn a_flow_with_no_talk_left_to_quiet_is_refused() {
         let Some(romfs) = crate::game::dev_dump() else {

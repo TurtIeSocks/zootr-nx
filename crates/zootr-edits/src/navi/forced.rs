@@ -4,7 +4,7 @@ use crate::known::{EntryName, FlowName, actor, entry, flag, flow, map, scene};
 /// the sweep finds is here or in [`ASKED`]/[`ASKED_FLOW`]; the test
 /// `every_navi_talk_is_quieted_or_kept` reads the whole dump and says which
 /// one a new nag belongs in.
-pub const FORCED: [(&FlowName, &[&EntryName]); 28] = [
+pub const FORCED: [(&FlowName, &[&EntryName]); 26] = [
     (
         scene::SY_BANC_CHANGE_ARRIVE,
         &[
@@ -197,12 +197,10 @@ pub const FORCED: [(&FlowName, &[&EntryName]); 28] = [
             entry::FOUND_BY_SECURITY_COMMON_COURTYARD,
         ],
     ),
-    // Sleeping: her chatter over each bed Link takes.
+    // Sleeping: her chatter once Link has picked when to wake.
     (
         flow::LINK_SLEEP_IN_BED,
         &[
-            entry::ENTRY_POINT0,
-            entry::COMMON_BED,
             entry::CANCEL,
             entry::SLEEP_UNTIL_MORNING,
             entry::SLEEP_UNTIL_NIGHT,
@@ -220,19 +218,6 @@ pub const FORCED: [(&FlowName, &[&EntryName]); 28] = [
             entry::DEMO_FAIRY_FOUNTAIN_NAYRU,
             entry::DEMO_FAIRY_FOUNTAIN_COURAGE,
             entry::SUB_PLAY_OCARINA_SEQUENCE_FAIRY_FOUNTAIN,
-        ],
-    ),
-    // Farore's Wind: she says something on every warp.
-    (flow::WARP_EVENT, &[entry::FARORE_WIND]),
-    // The Dream World: her lines pushing a rematch.
-    (
-        flow::DREAM_BOSS_STAGE,
-        &[
-            flow::NAVI_HINT_REMATCH.entry(),
-            entry::NAVI_HINT_REMATCH_SUB,
-            entry::DREAM_NAVI_01,
-            entry::DREAM_NAVI_02,
-            entry::DREAM_NAVI_03,
         ],
     ),
 ];
