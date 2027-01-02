@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import type { Area, Link } from "@/bindings";
 import {
   field,
+  hintPin,
   keep,
   pin,
   room,
@@ -12,7 +13,9 @@ import { follow, levelOf, linkOn } from "@/lib/map/follow";
 import {
   atAge,
   exitsOn,
+  hintsOn,
   levelFor,
+  levelOfPin,
   offMap,
   oneEach,
   picturesOf,
@@ -385,6 +388,22 @@ test("where areas share a map, each shows the pins standing in its own area", ()
     pinsOn(s, { area, age: 0, floor: null }).map((p) => p.hash);
   expect(on("FakeField")).toEqual(["1", "3"]);
   expect(on("FakeRanch")).toEqual(["2", "3"]);
+});
+
+test("where areas share a map, a pin opens the area it stands in, and a hint shows there alone", () => {
+  // The field's picture covers the ranch, and comes first.
+  const ranch = field({
+    name: "FakeRanch",
+    label: "Fake Ranch",
+    frame: [20, 0, 40, 30],
+  });
+  const at = pin("2", "FakeField_Child", 30, 10, null, null, "FakeRanch");
+  const stone = { ...hintPin("FakeStone_01", 30, 10), stands_in: "FakeRanch" };
+  const s = state({ areas: [field(), ranch], pins: [at], hints: [stone] });
+  expect(levelOfPin(s, at, 0)?.area).toBe("FakeRanch");
+  const told = (area: string) => hintsOn(s, { area, age: 0, floor: null });
+  expect(told("FakeField")).toEqual([]);
+  expect(told("FakeRanch")).toEqual([stone]);
 });
 
 test("an area keeps a pin whose map names an area it draws no picture of", () => {

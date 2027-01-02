@@ -129,7 +129,7 @@ mod tests {
             at,
             floor: None,
             room: None,
-            area: None,
+            stands_in: None,
         }
     }
 

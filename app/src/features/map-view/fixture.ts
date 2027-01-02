@@ -75,14 +75,14 @@ export const pin = (
   z: number,
   floor: string | null = null,
   room: string | null = null,
-  area: string | null = null,
+  stands_in: string | null = null,
 ): Pin => ({
   hash,
   map,
   at: [x, 0, z],
   floor,
   room,
-  area,
+  stands_in,
 });
 
 /** A gossip stone for tests, in Fake Field's child map. */

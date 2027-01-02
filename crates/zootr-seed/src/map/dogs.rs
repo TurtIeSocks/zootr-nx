@@ -7,7 +7,7 @@ use ounce_romfs::Romfs;
 use zootr_ids::dogs::{Dog, RICHARDS_PLACES};
 
 use super::art::Area;
-use super::pins::{Floors, HintPin};
+use super::pins::{Floors, HintPin, standing_in};
 use super::{grottos, past};
 use crate::dog_list::listed;
 use crate::dog_spots;
@@ -48,8 +48,12 @@ pub fn pins(
             let area = area_of(romfs, &map)?;
             if !(out.iter()).any(|p| p.name == dog.name() && p.map == map) {
                 let pin = pin(dog, map, at, floors, areas)?;
-                let area = area.to_string();
-                out.push(HintPin { area, ..pin });
+                let stands_in = standing_in(romfs, map.get(), at, pin.room.as_deref())?;
+                out.push(HintPin {
+                    area: area.to_string(),
+                    stands_in,
+                    ..pin
+                });
             }
         }
     }
@@ -76,6 +80,7 @@ fn pin(
         at,
         floor: floors.get(on).map(|f| f.at(at[1])),
         room,
+        stands_in: None,
     })
 }
 
