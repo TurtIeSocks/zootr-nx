@@ -13,11 +13,11 @@ use crate::actors::{
     CopyFile, TABLE, Tables, clone_pack, component, doc, path_of, pouch_actor, raw, renamed,
     resolved, with_ref, write_clone,
 };
-pub use crate::ammo::BOMBCHU_BAGS as BAGS;
 use crate::copies;
 use crate::gamedata;
 use crate::known::{ItemName, field, item, ours};
 use crate::made::{Made, own_rows};
+pub use crate::progressive::BOMBCHU_BAGS as BAGS;
 use crate::rsdb;
 use crate::settings::{Bombchus, NewGame};
 

@@ -9,9 +9,9 @@ use ounce_formats::{BymlDoc, Fields, Save, murmur3, paths, until_nul};
 use ounce_romfs::Romfs;
 
 use crate::actors::POUCH_ACTOR_INFO;
-use crate::ammo::BOMBCHU_BAGS;
 use crate::known::{ItemName, field, item, ours};
 use crate::prices::CAPS;
+use crate::progressive::BOMBCHU_BAGS;
 use crate::rsdb::ROW_ID;
 use crate::starting::MAX_PIECES;
 

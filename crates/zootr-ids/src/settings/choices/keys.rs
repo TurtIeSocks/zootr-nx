@@ -102,9 +102,6 @@ picks! {
     }
 }
 
-/// The dungeons with small keys.
-pub const KEYED: usize = 8;
-
 picks! {
     /// How one dungeon's small keys come: as its ring, or one key at a time.
     KeyMode {
