@@ -175,7 +175,7 @@ pub const FORCED: [(&FlowName, &[&EntryName]); 26] = [
         flow::HRL_FIELD_NOTE_00,
         &[
             entry::TALK,
-            entry::COMMON,
+            flow::COMMON.entry(),
             entry::DATTE,
             entry::NOT_READ_THIS_FAIRY_NOTE,
             entry::HAVE_READ_THIS_FAIRY_NOTE,
