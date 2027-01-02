@@ -513,7 +513,8 @@ impl<'a> Parts<'a> {
                 self.reads.links,
             )?);
         }
-        pickups::shared::write(romfs, builder, self.steps.need, !self.foes.is_empty())?;
+        let stay = new_game.on.has(Setting::Fairies);
+        pickups::shared::write(romfs, builder, self.steps.need, !self.foes.is_empty(), stay)?;
         held::write(romfs, builder, tables)?;
         fields.extend(gifts::potion::write(romfs, builder, tables, drops, items)?);
         fields.extend(gifts::cucco::write(romfs, builder, tables, drops, items)?);

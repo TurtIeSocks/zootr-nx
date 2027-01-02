@@ -18,6 +18,7 @@
 pub(crate) mod built;
 pub mod call;
 pub mod give;
+pub(crate) mod stay;
 
 use std::collections::{HashMap, HashSet};
 
