@@ -9,18 +9,21 @@ use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 
 use super::{first_bag, landing, stale, taken};
+use crate::fairies::stay;
 use crate::known::GLOBAL_AI;
 use crate::known::{Name, field};
 
 /// Writes the pack with the take tick in the pickup event graph, no Small
 /// Bomb Bag put in the chest bag module, and the stale-drop branch in the
 /// drop graph when `need` names one, each size table entry resized. With
-/// `foes`, a marked enemy's item lands on the floor.
+/// `foes`, a marked enemy's item lands on the floor. With `fairies`, one
+/// taken doesn't scare off the rest.
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     need: stale::Branches,
     foes: bool,
+    fairies: bool,
 ) -> Result<()> {
     let data = romfs.read(GLOBAL_AI)?;
     let pack = Sarc::new(&data)?;
@@ -40,6 +43,11 @@ pub fn write(
             let new = donors.landed(&graph, old).with_context(|| graph.clone())?;
             edits.push((graph, new));
         }
+    }
+    if fairies {
+        let brain = stay::graph();
+        let old = pack.get_data(&brain).context("no fairy brain")?;
+        edits.push((brain, stay::calm(old)?));
     }
     let mut writer = SarcWriter::from_sarc(&pack);
     let mut sizes = Vec::new();
