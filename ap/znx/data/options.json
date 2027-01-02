@@ -1621,6 +1621,13 @@
   },
   {
     "default": false,
+    "description": "Each cracked wall Link breaks with a bomb or the Megaton Hammer is a check, in Hyrule and the dungeons. Its item lies where the wall stood and shows only once it's broken. The walls the castle's fall at the end of the game features stay as they are",
+    "id": "smashable-walls",
+    "kind": "toggle",
+    "label": "Smashable Walls"
+  },
+  {
+    "default": false,
     "description": "Each grass shrub Link can cut or lift is a check, like those outside Saria's house, the ones that grow back after a cut included",
     "id": "grass",
     "kind": "toggle",

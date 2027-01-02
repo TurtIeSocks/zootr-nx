@@ -2075,6 +2075,7 @@
     ],
     "skip-cutscenes": "toggle",
     "skip-epona-race": "toggle",
+    "smashable-walls": "toggle",
     "song-spot-fairies": "toggle",
     "songs": "toggle",
     "spare-small-keys": "toggle",
