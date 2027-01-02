@@ -517,7 +517,7 @@ impl<'a> Parts<'a> {
                 self.reads.links,
             )?);
         }
-        let stay = new_game.on.has(Setting::Fairies);
+        let stay = fairies::any_dealt(&new_game.on);
         pickups::shared::write(romfs, builder, self.steps.need, !self.foes.is_empty(), stay)?;
         held::write(romfs, builder, tables)?;
         fields.extend(gifts::potion::write(romfs, builder, tables, drops, items)?);
