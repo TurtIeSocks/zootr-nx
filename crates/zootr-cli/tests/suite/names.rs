@@ -48,13 +48,13 @@ fn no_dump_name_is_written_as_text() {
 /// source uses a name as one of them.
 #[test]
 fn a_name_sits_in_one_list() {
-    // A drop table named for its actor is that actor's name too. Two entry
-    // points are spelled like a GameData field our source already reads, and
-    // each is the only entry its flow has to step over.
+    // A drop table named for its actor is that actor's name too. A flow and
+    // an entry point are spelled like a GameData field our source already
+    // reads, and each names the only entry its flow has to step over.
     const OWN: [&str; 3] = [
         "drop_table::OBJ_GERUDO_COW_BONE_DECORATION_A_01",
-        "entry::FARORE_WIND",
         "entry::ROLL_ATTACK",
+        "flow::FARORE_WIND",
     ];
     let mut lists: HashMap<u64, Vec<Entry>> = HashMap::new();
     for entry in catalog::all() {

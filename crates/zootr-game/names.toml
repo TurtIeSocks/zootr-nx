@@ -5,9 +5,6 @@
 [entry]
 # Only our own flows ask it.
 EVENT_QUERY_GOSSIP_STONE_CHECK_INSTANCE_NAME = "abcac46650dd56d7"
-# Each is spelled like a name of another list, so the build has no const for it.
-COMMON = "66245f907dea17f4"
-FARORE_WIND = "c4e6faeeff8f5c50"
 
 [map]
 # The map's own files spell it another way than its settings do.

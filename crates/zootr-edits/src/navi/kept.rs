@@ -72,7 +72,7 @@ pub const ASKED: [(&FlowName, &[&EntryName]); 17] = [
     ),
     // Farore's Wind inside Ingo's race: whether to leave it. Her only line
     // in the spell, and the rest of its menu isn't hers.
-    (flow::WARP_EVENT, &[entry::FARORE_WIND]),
+    (flow::WARP_EVENT, &[flow::FARORE_WIND.entry()]),
     // The Dream World's menu, which Link opens by asking about the enemy:
     // rematch, leave or carry on.
     (
