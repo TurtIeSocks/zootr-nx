@@ -2,7 +2,7 @@
 //! nothing it keeps names the slot. While Link shops, the keeper's own Bool
 //! is set (its flow passes it to the shop's as `GameDataName`), and GameData
 //! holds the goods-list entry of the slot he picked. So the two together
-//! tell it.
+//! tell it. Which shop he opened at all needs only the keeper's Bool.
 
 use std::collections::BTreeSet;
 
@@ -57,6 +57,27 @@ impl<'a> Picks<'a> {
                 });
             }
             head = is_bool.ask(flow, [(GAME_DATA, string(talking))], which, head)?;
+        }
+        Ok(head)
+    }
+
+    /// Push the questions which shop Link just opened: each of its dealt
+    /// slots goes to what `to` marks for it, each on what the one before
+    /// it marked, and any other keeper to `other`. Returns the first.
+    pub(super) fn open(
+        &self,
+        flow: &mut Flowchart,
+        other: u16,
+        mut to: impl FnMut(&mut Flowchart, &Slot, u16) -> Result<u16>,
+    ) -> Result<u16> {
+        let is_bool = Model::first(flow, IS_BOOL)?;
+        let mut head = other;
+        for (talking, slots) in self.0.iter().rev() {
+            let mut marks = other;
+            for slot in slots.iter().rev() {
+                marks = to(flow, slot, marks)?;
+            }
+            head = is_bool.ask(flow, [(GAME_DATA, string(talking))], marks, head)?;
         }
         Ok(head)
     }

@@ -3,11 +3,15 @@
 //! slot's Bool. A slot showing a line's level or ammo then asks which step
 //! it shows, and sets that step's Bool, so the sold slot keeps naming what
 //! it sold. The game's own count of the sale is kept with it.
+//!
+//! Opening a shop sets a Bool of its own for each of its dealt slots, which
+//! marks the check known: the shelf stands in front of Link the moment he
+//! talks to the keeper, so he knows what it sells before he buys it.
 
 use std::collections::HashMap;
 
-use anyhow::{Result, ensure};
-use ounce_formats::Byml;
+use anyhow::{Context, Result, ensure};
+use ounce_formats::{Byml, Link};
 
 use super::picks::Picks;
 use super::steps::{Step, stepped};
@@ -34,8 +38,19 @@ pub fn flags(slots: &[Slot], counts: Counts) -> Vec<String> {
     dealt(slots, counts).map(flag).collect()
 }
 
+/// The Bool a check slot sets when Link opens its shop, which marks the
+/// check known (`picked::known_flag`).
+pub fn known(slot: &Slot) -> String {
+    picked::known_flag(slot.hash())
+}
+
+pub fn known_flags(slots: &[Slot], counts: Counts) -> Vec<String> {
+    dealt(slots, counts).map(known).collect()
+}
+
 /// Make every sale in the shop flow set its check slot's Bool first, and
-/// the step it showed if `drops` deals it a line's level or ammo.
+/// the step it showed if `drops` deals it a line's level or ammo. Opening
+/// the shop sets each dealt slot of the keeper's own known Bool.
 pub fn write(
     rewrites: &mut Rewrites,
     slots: &[Slot],
@@ -65,6 +80,20 @@ pub fn write(
             })?;
             flow.link_all(links, Some(head))?;
         }
+        // The opening's first event sets the keeper's Bool, so the questions
+        // after it name the shop whose shelf Link is looking at.
+        let open = flow.start(entry::ROOT_BUY.get())?;
+        let rest = flow.next(open).with_context(|| {
+            format!(
+                "{}'s {} entry runs nothing after opening",
+                flow.name,
+                entry::ROOT_BUY.get()
+            )
+        })?;
+        let marks = picks.open(flow, rest, |flow, slot, next| {
+            set.mark(flow, string(&known(slot)), Some(next))
+        })?;
+        flow.link(Link::Next(open), Some(marks))?;
         Ok(())
     })
 }
@@ -133,6 +162,75 @@ mod tests {
                 };
                 assert!(e as usize >= vanilla.events.len(), "{link:?}");
             }
+        }
+    }
+
+    #[test]
+    fn opening_a_shop_marks_every_dealt_slot_of_it_known() {
+        let Some(romfs) = dev_dump() else { return };
+        let slots = slots(&romfs).unwrap();
+        let new_game = NewGame {
+            shop_slots: Some(crate::settings::ShopSlots::Four),
+            ..NewGame::default()
+        };
+        let mut rewrites = Rewrites::new(&romfs);
+        write(&mut rewrites, &slots, &new_game, &HashMap::new()).unwrap();
+        let flow = rewrites.flow(flow::DISPLAY_SHOP).unwrap();
+        let vanilla = flows::load(&romfs, flow::DISPLAY_SHOP).unwrap().unwrap();
+        let ours = |e: u16| e as usize >= vanilla.events.len();
+        // The opening still sets the keeper's Bool first, and then asks
+        // which shop's keeper it was.
+        let open = flow.start(entry::ROOT_BUY.get()).unwrap();
+        let head = flow.next(open).unwrap();
+        assert!(ours(head), "the opening runs our questions first");
+        assert!(matches!(
+            flow.events[head as usize].kind,
+            EventKind::Switch { .. }
+        ));
+        // Each answer marks that shop's dealt slots known and goes on to
+        // what the opening ran before.
+        let mut seen = HashSet::new();
+        let mut todo = vec![head];
+        let mut marks: Vec<String> = Vec::new();
+        while let Some(e) = todo.pop() {
+            if !ours(e) || !seen.insert(e) {
+                continue;
+            }
+            let kind = &flow.events[e as usize].kind;
+            if let EventKind::Action { params, .. } = kind {
+                marks.extend(param(params, GAME_DATA).map(str::to_owned));
+            }
+            todo.extend(kind.after());
+        }
+        marks.sort();
+        let mut want = known_flags(&slots, Counts::each(crate::settings::ShopSlots::Four));
+        want.sort();
+        assert_eq!(marks, want);
+    }
+
+    #[test]
+    fn shopsanity_off_leaves_the_opening_as_the_game_has_it() {
+        let Some(romfs) = dev_dump() else { return };
+        let slots = slots(&romfs).unwrap();
+        let new_game = NewGame {
+            shop_slots: None,
+            ..NewGame::default()
+        };
+        let mut rewrites = Rewrites::new(&romfs);
+        write(&mut rewrites, &slots, &new_game, &HashMap::new()).unwrap();
+        let flow = rewrites.flow(flow::DISPLAY_SHOP).unwrap();
+        let vanilla = flows::load(&romfs, flow::DISPLAY_SHOP).unwrap().unwrap();
+        // Nothing is dealt, so the opening goes straight on to what it did.
+        let open = flow.start(entry::ROOT_BUY.get()).unwrap();
+        assert_eq!(flow.next(open), vanilla.next(open));
+        let text = flows::render(&flow);
+        for slot in &slots {
+            assert!(
+                !text.contains(&known(slot)),
+                "{} {}",
+                slot.shop,
+                slot.number
+            );
         }
     }
 

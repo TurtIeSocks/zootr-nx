@@ -156,7 +156,9 @@ impl<'a> Parts<'a> {
         bools.extend(picked::flags(&self.picked));
         bools.extend(picked::known_flags(&self.reads.pieces, self.reads.links));
         if new_game.shop_slots.is_some() {
-            bools.extend(shops::sold::flags(slots, shops::Counts::of(new_game)));
+            let counts = shops::Counts::of(new_game);
+            bools.extend(shops::sold::flags(slots, counts));
+            bools.extend(shops::sold::known_flags(slots, counts));
             bools.extend(shelves.bools.iter().cloned());
         }
         bools.extend(crate::low::flags(Lines::of(new_game)));

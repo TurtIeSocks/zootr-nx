@@ -219,9 +219,10 @@ pub fn flag(hash: u64) -> String {
 }
 
 /// The seed Bool set once Link reveals the check `hash` out in
-/// the world: a breakable's break or a pickup lying in the open's reach,
-/// before he collects it. Unlike [`flag`], nothing clears it but a new
-/// seed: it's an ordinary Bool, so the area reset leaves it, and it follows
+/// the world: a breakable's break, a pickup lying in the open's reach, or a
+/// shop's shelf standing in front of him, before he collects it. Unlike
+/// [`flag`], nothing clears it but a new seed: it's an ordinary Bool, so the
+/// area reset leaves it, and it follows
 /// `Rando_Picked`'s path to the save.
 pub fn known_flag(hash: u64) -> String {
     format!("Rando_Known_{hash}")
