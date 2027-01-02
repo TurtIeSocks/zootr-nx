@@ -3628,6 +3628,13 @@
     "label": "Kakariko Village Windmill by Boomerang"
   },
   {
+    "default": false,
+    "description": "Logic may count a bomb or a Bombchu as what breaks a pot, a crate, a small rock, a shrub of grass or a plant, and reach its check that way. Off, it asks for something else at those checks: a blade, the Megaton Hammer, lifting it and throwing it, a roll, or a shot. Either way the game breaks them to a blast, as it always did",
+    "id": "explosives-breakables",
+    "kind": "toggle",
+    "label": "Explosives Break Breakables"
+  },
+  {
     "default": [],
     "description": "Each item either Link can use: child Link the adult's, adult Link the child's",
     "id": "both-ages",
