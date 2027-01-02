@@ -24,6 +24,10 @@ EIE for short, in specs, code and pull requests.
   text. That includes a holder already loaded when Link's inventory changes.
 - Giving the right item doesn't excuse showing the wrong one.
 - An ice trap is the one exception, until its get says "FOOL!".
+- A new item, or a new soul anywhere in the list of them, gets its height
+  measured: run `zootr probe heights` over
+  `crates/zootr-content/src/heights/table.rs`. The tests that check the table
+  need a dump, so nothing says so on a pull request.
 
 ## Count every pickup
 
