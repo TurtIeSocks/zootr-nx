@@ -210,6 +210,9 @@ pub enum After {
     /// Nothing, as it's a mini-boss, fought once: its room takes it away for
     /// good ([`foe_drops`]). It stands as the room has it, marked.
     Once,
+    /// Nothing, as it's the item in the place of an enemy whose room takes
+    /// him away for good ([`foe_drops::lying`]).
+    Lain,
 }
 
 /// The seed Bool set once the drop of a holder of the check `hash` is
@@ -523,7 +526,7 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
                 gated += 1;
                 continue;
             }
-            After::Taken(_) | After::Seated => continue,
+            After::Taken(_) | After::Seated | After::Lain => continue,
             After::Gone => {
                 let gone = actor.as_mut_map()?.remove("Presence");
                 let gone = gone.as_ref().and_then(|p| p.as_map().ok());

@@ -108,7 +108,7 @@ pub fn lying(of: &Holder) -> Holder {
         hash: lain(of.hash),
         check: of.check,
         shared: of.shared,
-        after: After::Taken(None),
+        after: After::Lain,
         far: 0,
         keyed: true,
         stays: false,
@@ -488,10 +488,13 @@ mod tests {
         assert_eq!((gate.flag, gate.negated), (lies(check.hash()), false));
         assert_eq!(exps, [lies(check.hash())], "the enemy itself takes no gate");
         let flag = murmur3(picked_flag(check.hash()));
-        let placed: Vec<u64> = spots.iter().map(|s| s.placed).collect();
-        assert_eq!(placed.len(), 2);
-        assert!(spots.iter().all(|s| s.flag == flag && s.known != 0));
-        assert!(placed.contains(&check.hash()) && placed.contains(&lain(check.hash())));
+        assert_eq!(spots.len(), 2);
+        assert!(spots.iter().all(|s| s.flag == flag));
+        // His room marks the check known at the kill. Link coming near the
+        // spot his item will lie in doesn't, as it isn't there yet.
+        let known = |of: u64| spots.iter().find(|s| s.placed == of).map(|s| s.known != 0);
+        assert_eq!(known(check.hash()), Some(true));
+        assert_eq!(known(lain(check.hash())), Some(false));
     }
 
     /// The Longshot, when Link has the Hookshot already: the first step's

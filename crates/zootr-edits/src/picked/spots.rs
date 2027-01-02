@@ -82,12 +82,14 @@ pub fn spots(
             follows: false,
             // Known-able: a breakable's break (Twin, Gone), an enemy's defeat
             // (Once) or a pickup lying in the open's reach (Taken). A boulder's seat,
-            // Ruto's letter and a Skulltula are not.
+            // Ruto's letter and a Skulltula are not. Nor is what lies in a
+            // beaten enemy's place: it isn't there before the fight, so
+            // coming near says nothing, and his room marks it at the kill.
             known: match after {
                 After::Twin(_) | After::Gone | After::Once | After::Taken(_) => {
                     murmur3(known_flag(*check))
                 }
-                After::Seated | After::Deleted | After::Killed(_) => 0,
+                After::Seated | After::Deleted | After::Killed(_) | After::Lain => 0,
             },
             open: matches!(after, After::Taken(_)),
             map: Spot::map_hash(map.as_bytes()),
