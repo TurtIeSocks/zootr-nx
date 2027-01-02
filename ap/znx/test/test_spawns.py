@@ -129,6 +129,11 @@ class TestAStartThatKeepsComingUpRollsAgain(TestDoorsThatTakeTurnsRollAgain):
 
     times = 6
 
+    def world_setup(self, *args, **kwargs) -> None:
+        # They take 150 of the 200 rolls. On a seed of its own each time, 1
+        # run in 900 found no layout in the rest.
+        super().world_setup(seed=1)
+
 
 class TestRoomy(ZnxTestBase):
     run_default_tests = False
