@@ -269,6 +269,45 @@ mod tests {
         }
     }
 
+    #[test]
+    fn untested_only_ever_leads_a_description() {
+        // The app turns a leading "Untested. " into a badge, and only that.
+        for d in schema() {
+            let rest = d
+                .description
+                .strip_prefix("Untested. ")
+                .unwrap_or(d.description);
+            assert!(
+                !rest.to_lowercase().contains("untested"),
+                "{}: {}",
+                d.id,
+                d.description
+            );
+        }
+    }
+    #[test]
+    fn every_setting_is_in_the_schema() {
+        let listed: BTreeSet<_> = schema().iter().map(|d| d.id).collect();
+        let missing: Vec<_> = Setting::all().filter(|id| !listed.contains(id)).collect();
+        assert_eq!(missing, []);
+    }
+    #[test]
+    fn every_id_is_unique() {
+        let schema = schema();
+        let mut ids: Vec<_> = schema.iter().map(|d| &d.id).collect();
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), schema.len());
+        for d in schema {
+            if let Some(p) = d.parent {
+                assert!(
+                    schema.iter().any(|s| s.id == p),
+                    "{} has no parent {p}",
+                    d.id
+                );
+            }
+        }
+    }
     /// What a section's All sets, each a value its setting takes and not its
     /// default. Key Rings stays at its default, so All swaps rings for keys
     /// one at a time.
