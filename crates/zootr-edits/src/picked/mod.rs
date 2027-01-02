@@ -210,6 +210,9 @@ pub enum After {
     /// Nothing, as it's a mini-boss, fought once: its room takes it away for
     /// good ([`foe_drops`]). It stands as the room has it, marked.
     Once,
+    /// Nothing, as it's the item in the place of an enemy whose room takes
+    /// him away for good ([`foe_drops::lying`]).
+    Lain,
 }
 
 /// The seed Bool set once the drop of a holder of the check `hash` is
@@ -219,10 +222,10 @@ pub fn flag(hash: u64) -> String {
 }
 
 /// The seed Bool set once Link reveals the check `hash` out in
-/// the world: a breakable's break, a pickup lying in the open's reach, or a
-/// shop's shelf standing in front of him, before he collects it. Unlike
-/// [`flag`], nothing clears it but a new seed: it's an ordinary Bool, so the
-/// area reset leaves it, and it follows
+/// the world: a breakable's break, an enemy's beat, a pickup lying in the
+/// open's reach, or a shop's shelf standing in front of him, before he
+/// collects it. Unlike [`flag`], nothing clears it but a new seed: it's an
+/// ordinary Bool, so the area reset leaves it, and it follows
 /// `Rando_Picked`'s path to the save.
 pub fn known_flag(hash: u64) -> String {
     format!("Rando_Known_{hash}")
@@ -523,7 +526,7 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
                 gated += 1;
                 continue;
             }
-            After::Taken(_) | After::Seated => continue,
+            After::Taken(_) | After::Seated | After::Lain => continue,
             After::Gone => {
                 let gone = actor.as_mut_map()?.remove("Presence");
                 let gone = gone.as_ref().and_then(|p| p.as_map().ok());

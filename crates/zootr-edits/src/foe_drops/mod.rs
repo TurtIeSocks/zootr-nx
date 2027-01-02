@@ -4,7 +4,8 @@
 //!
 //! Beating the enemy sets an unsaved Bool ([`fought`]), so the item doesn't
 //! lie there while the enemy's own drop may still be about. A map load
-//! clears it.
+//! clears it. It marks the check known too, so the tracker says what the
+//! fight paid for before Link walks over to pick it up.
 
 mod grotto;
 mod lake;
@@ -107,7 +108,7 @@ pub fn lying(of: &Holder) -> Holder {
         hash: lain(of.hash),
         check: of.check,
         shared: of.shared,
-        after: After::Taken(None),
+        after: After::Lain,
         far: 0,
         keyed: true,
         stays: false,
@@ -266,9 +267,9 @@ fn edit_marked(
     Ok(())
 }
 
-/// Each room hears its enemy die, which sets [`fought`]. A mini-boss's marks
-/// its check known too, since not every one has a death record the hook could
-/// read.
+/// Each room hears its enemy die, which sets [`fought`] and marks its check
+/// known ([`known_flag`]). The room says the beat, rather than the hook
+/// reading a death record: not every enemy leaves one the hook could read.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, holders: &[Holder]) -> Result<()> {
     ship::write(romfs, builder, holders)?;
     grotto::write(romfs, builder, holders)?;
@@ -281,8 +282,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, holders: &[Holder]) -> Res
     for (h, room) in gone {
         let rel = crate::gates::path(&room.graph);
         let mut f = File::parse(&builder.read(&rel)?).with_context(|| rel.clone())?;
-        let known = (h.after == After::Once).then(|| known_flag(h.check));
-        for name in std::iter::once(fought(h.hash)).chain(known) {
+        for name in [fought(h.hash), known_flag(h.check)] {
             let to = f.copy_node(&donor, set)?;
             f.set_value(to, field::GAME_DATA_NAME_BOOL, name.as_str())?;
             f.link(to, field::IS_DRIVE, room.node, &room.output)
@@ -335,7 +335,7 @@ mod tests {
     }
 
     /// Each enemy's node says when it dies, in the graph of its own room,
-    /// and only a mini-boss's marks its check known there.
+    /// and marks its check known there.
     #[test]
     fn each_enemys_room_hears_it_die() {
         let Some(romfs) = dev_dump() else { return };
@@ -347,20 +347,41 @@ mod tests {
             let rel = crate::gates::path(&room.graph);
             let g = File::parse(&builder.read(&rel).unwrap()).unwrap();
             let g = g.graph().unwrap();
+            // A room can hold two enemies of one check, so the Bool it sets
+            // is named for the check and driven by the enemy's own node.
             let sets = |name: &str| {
-                let n =
-                    (g.nodes.iter()).find(|n| n.str(field::GAME_DATA_NAME_BOOL) == Some(name))?;
-                let from = &n.input(field::IS_DRIVE).unwrap().sources[0];
-                assert_eq!((from.node, &from.output), (room.node, &room.output));
-                Some(())
+                (g.nodes.iter()).any(|n| {
+                    n.str(field::GAME_DATA_NAME_BOOL) == Some(name)
+                        && n.input(field::IS_DRIVE).is_some_and(|i| {
+                            i.sources
+                                .iter()
+                                .any(|s| (s.node, &s.output) == (room.node, &room.output))
+                        })
+                })
             };
+            assert!(sets(&fought(h.hash)), "{rel} never hears {}", h.hash);
             assert!(
-                sets(&fought(h.hash)).is_some(),
-                "{rel} never hears {}",
-                h.hash
+                sets(&known_flag(h.check)),
+                "{rel} never marks {} known",
+                h.check
             );
-            let known = sets(&known_flag(h.hash)).is_some();
-            assert_eq!(known, h.after == After::Once, "{}", h.hash);
+        }
+    }
+
+    /// The room sets a check's known Bool, so the seed has to declare it:
+    /// every enemy its room takes away is a check the tracker can know.
+    #[test]
+    fn every_room_cleared_enemy_is_known_able() {
+        let Some(romfs) = dev_dump() else { return };
+        let declared = picked::known_flags(&foes_of(&romfs), Links::apart());
+        let gone = (holders(&romfs).into_iter()).filter(|h| h.cleared.is_some());
+        for h in gone {
+            assert!(
+                declared.contains(&known_flag(h.check)),
+                "{} goes for good, but no known Bool is declared for {}",
+                h.hash,
+                h.check
+            );
         }
     }
 
@@ -467,10 +488,13 @@ mod tests {
         assert_eq!((gate.flag, gate.negated), (lies(check.hash()), false));
         assert_eq!(exps, [lies(check.hash())], "the enemy itself takes no gate");
         let flag = murmur3(picked_flag(check.hash()));
-        let placed: Vec<u64> = spots.iter().map(|s| s.placed).collect();
-        assert_eq!(placed.len(), 2);
-        assert!(spots.iter().all(|s| s.flag == flag && s.known != 0));
-        assert!(placed.contains(&check.hash()) && placed.contains(&lain(check.hash())));
+        assert_eq!(spots.len(), 2);
+        assert!(spots.iter().all(|s| s.flag == flag));
+        // His room marks the check known at the kill. Link coming near the
+        // spot his item will lie in doesn't, as it isn't there yet.
+        let known = |of: u64| spots.iter().find(|s| s.placed == of).map(|s| s.known != 0);
+        assert_eq!(known(check.hash()), Some(true));
+        assert_eq!(known(lain(check.hash())), Some(false));
     }
 
     /// The Longshot, when Link has the Hookshot already: the first step's
