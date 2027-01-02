@@ -4,6 +4,7 @@
 use super::*;
 use crate::gamedata::got_flag;
 use crate::known::{EntryName, ItemName};
+use crate::wrapper::covers;
 
 /// Each moves Link to where a cutscene left him.
 const WARPS: [&EntryName; 3] = [
@@ -13,24 +14,48 @@ const WARPS: [&EntryName; 3] = [
 ];
 
 /// Start `entry` past a warp it opens with, since a cut cutscene leaves
-/// Link where he was. Zelda's would put him back on the drawbridge.
+/// Link where he was. Zelda's would put him back on the drawbridge. The shot
+/// of him there goes too: in the moat it holds the camera inside him for two
+/// seconds, with the count of what he got over his head, out of the picture.
 pub(super) fn stay(flow: &mut Flowchart, entry: &str) -> Result<()> {
     let first = flow.start(entry)?;
-    let EventKind::Action {
-        actor,
-        action,
-        next,
-        ..
-    } = flow.events[first as usize].kind
-    else {
+    let warps =
+        |who: &str, act: &str| who == *actor::PLAYER_EVENT && WARPS.iter().any(|w| act == w.get());
+    if !does(flow, first, warps) {
         return Ok(());
+    }
+    let start = line(flow, flow.next(first)).find(|&e| !staged(flow, e));
+    flow.set_start(entry, start)
+}
+
+/// The events from `from` on, a fork's branches left out.
+fn line(flow: &Flowchart, from: Option<u16>) -> impl Iterator<Item = u16> + '_ {
+    std::iter::successors(from, |&e| match flow.events[e as usize].kind {
+        EventKind::Fork { join, .. } => Some(join),
+        _ => flow.next(e),
+    })
+}
+
+/// Whether `e` only sets up the picture, each branch of a fork too.
+fn staged(flow: &Flowchart, e: u16) -> bool {
+    match &flow.events[e as usize].kind {
+        EventKind::Fork { branches, .. } => branches
+            .iter()
+            .all(|&b| line(flow, Some(b)).all(|e| staged(flow, e))),
+        EventKind::Join { .. } => true,
+        _ => does(flow, e, |who, act| {
+            covers(who, act) || act == entry::EVENT_TRIGGER_NAVI_WARP_TO_PLAYER_HOME_POSITION
+        }),
+    }
+}
+
+/// Whether `e` is an action whose actor and name `is` takes.
+fn does(flow: &Flowchart, e: u16, is: impl Fn(&str, &str) -> bool) -> bool {
+    let EventKind::Action { actor, action, .. } = flow.events[e as usize].kind else {
+        return false;
     };
     let a = flow.actor_of(actor);
-    let ran = &a.actions[action as usize];
-    match a.name == *actor::PLAYER_EVENT && WARPS.iter().any(|w| *ran == w.get()) {
-        true => flow.set_start(entry, next),
-        false => Ok(()),
-    }
+    is(&a.name, &a.actions[action as usize])
 }
 
 /// The events of `flow`'s cutscene to keep when it's cut: whatever changes
@@ -179,22 +204,18 @@ mod tests {
     }
 
     #[test]
-    fn after_zeldas_cut_link_stays_in_the_moat() {
+    fn after_zeldas_cut_link_and_the_camera_stay_in_the_moat() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let mut flow = flows::load(&romfs, flow::DOOR_OF_TIME).unwrap().unwrap();
-        let first = |f: &Flowchart| {
-            let at = f.start(entry::DEMO_MELODY_GET_TIME_AFTER).unwrap();
-            let lines = flows::render(f);
-            let line = lines.lines().find(|l| l.starts_with(&format!("#{at} ")));
-            line.unwrap().to_owned()
-        };
-        let warps = |line: String| WARPS.iter().any(|w| line.contains(w.get()));
-        assert!(warps(first(&flow)));
-        stay(&mut flow, entry::DEMO_MELODY_GET_TIME_AFTER).unwrap();
+        let after = entry::DEMO_MELODY_GET_TIME_AFTER;
+        let first = |f: &Flowchart| f.start(after).unwrap();
+        let quest = |who: &str, _: &str| who == *actor::CHALLENGE_SYSTEM_ACTOR;
+        assert!(!does(&flow, first(&flow), quest));
+        stay(&mut flow, after).unwrap();
         let flow = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();
-        assert!(!warps(first(&flow)), "{}", first(&flow));
+        assert!(does(&flow, first(&flow), quest), "{}", flows::render(&flow));
     }
 
     #[test]
