@@ -61,7 +61,7 @@ evidence = [
 [[check]]
 hash = 645964684709624210
 part = "b"
-needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push) and (setting:dungeon-shortcuts or explosives) and longshot and scarecrows-song and break-pot"
+needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push) and (setting:dungeon-shortcuts or smash) and longshot and scarecrows-song and break-pot"
 why = "on the scarecrow ledge 10 m over the far side, past the boat: Pierre is called from the fallen statue, which is too high to climb until the cracked pillar is down beside it"
 evidence = [
     "guides (raw/ign/shadow-temple.md:198): a bomb at the standing statue's cracked base drops it as a bridge to the far side",
@@ -88,7 +88,7 @@ evidence = [
 [[check]]
 hash = 3535930098895909483
 part = "b"
-needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push) and (setting:dungeon-shortcuts or explosives) and longshot and scarecrows-song and break-pot"
+needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push) and (setting:dungeon-shortcuts or smash) and longshot and scarecrows-song and break-pot"
 why = "on the scarecrow ledge 10 m over the far side, past the boat: Pierre is called from the fallen statue, which is too high to climb until the cracked pillar is down beside it"
 evidence = [
     "guides (raw/ign/shadow-temple.md:198): a bomb at the standing statue's cracked base drops it as a bridge to the far side",
@@ -104,7 +104,7 @@ guess = true
 [[check]]
 hash = 3756369741882798824
 part = "b"
-needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push) and (setting:dungeon-shortcuts or explosives) and longshot and scarecrows-song and break-pot"
+needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push) and (setting:dungeon-shortcuts or smash) and longshot and scarecrows-song and break-pot"
 why = "on the scarecrow ledge 10 m over the far side, past the boat: Pierre is called from the fallen statue, which is too high to climb until the cracked pillar is down beside it"
 evidence = [
     "guides (raw/ign/shadow-temple.md:198): a bomb at the standing statue's cracked base drops it as a bridge to the far side",
@@ -120,7 +120,7 @@ guess = true
 [[check]]
 hash = 8781054380795091131
 part = "b"
-needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push) and (setting:dungeon-shortcuts or explosives) and longshot and scarecrows-song and break-pot"
+needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push) and (setting:dungeon-shortcuts or smash) and longshot and scarecrows-song and break-pot"
 why = "on the scarecrow ledge 10 m over the far side, past the boat: Pierre is called from the fallen statue, which is too high to climb until the cracked pillar is down beside it"
 evidence = [
     "guides (raw/ign/shadow-temple.md:198): a bomb at the standing statue's cracked base drops it as a bridge to the far side",
