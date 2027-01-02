@@ -30,6 +30,11 @@
   --on-primary: #ffffff;
   --primary-soft: #e3efe6;
   --primary-ink: #235c3c;
+  /* A check's standing, as an icon or a count. `have` and `available` stand
+     further apart than the brand green and the info blue, which read as one
+     colour at a map pin's or a badge slice's size. */
+  --have-ink: #1e6b3f;
+  --available-ink: #1a6ab8;
   --gold: #a87a12;
   --gold-soft: #f7ecd0;
   --gold-ink: #7a5508;
@@ -156,6 +161,8 @@
   --on-primary: #0a1910;
   --primary-soft: #18301f;
   --primary-ink: #8ad9ab;
+  --have-ink: #4fae74;
+  --available-ink: #6fc2fb;
   --gold: #e6be55;
   --gold-soft: #33290f;
   --gold-ink: #f0cf78;
@@ -260,6 +267,8 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
   --color-primary-ink: var(--primary-ink);
+  --color-have-ink: var(--have-ink);
+  --color-available-ink: var(--available-ink);
   --color-gold: var(--gold);
   --color-gold-soft: var(--gold-soft);
   --color-gold-ink: var(--gold-ink);

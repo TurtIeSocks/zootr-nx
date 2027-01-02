@@ -17,7 +17,7 @@ export function ElsewhereRow({ row, ...tr }: { row: Elsewhere } & TrProps) {
     >
       <td className={cn(cellClass, "w-10 pr-0")}>
         {row.found ? (
-          <CircleCheck className="size-4 text-primary" aria-label="found" />
+          <CircleCheck className="size-4 text-have-ink" aria-label="found" />
         ) : (
           <Circle className="size-4 text-control-border" aria-hidden />
         )}
