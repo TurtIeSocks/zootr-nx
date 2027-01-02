@@ -18,10 +18,7 @@ const FAIRY_KINDS: [(&str, &str); FAIRIES.len()] = [
         "Loose Fairies",
         "lying loose in the world: the 14 at the Desert Colossus's oasis and the 16 in the Graveyard",
     ),
-    (
-        "Fairy Fountain Fairies",
-        "of the fairy fountains, each back with every load",
-    ),
+    ("Fairy Fountain Fairies", "at a fairy fountain"),
     (
         "Gossip Stone Fairies",
         "a song calls up from a Gossip Stone",

@@ -347,7 +347,7 @@ Which places and things in the world give a check.
 | Loose Items | Every rupee and Recovery Heart lying loose in the world is a check, and so are the Deku Nut, Seed and Stick on Lake Hylia's bed. Each is taken once, as in the game. One that holds something else shows it where the rupee or heart was |
 | Butterfly Fairies | Each butterfly that turns into a fairy is a check. Hold out a Deku Stick near it, as you do now, and it turns into what it holds instead of a fairy |
 | Loose Fairies | Each fairy lying loose in the world is a check: the 14 at the Desert Colossus's oasis and the 16 in the Graveyard. It wears the item it holds, and Link gets it by touching it |
-| Fairy Fountain Fairies | Each fairy of the fairy fountains is a check, each back with every load. It wears the item it holds, and Link gets it by touching it |
+| Fairy Fountain Fairies | Each fairy at a fairy fountain is a check. It wears the item it holds, and Link gets it by touching it |
 | Gossip Stone Fairies | Each fairy a song calls up from a Gossip Stone is a check. It wears the item it holds, and Link gets it by touching it |
 | Bean Sprout Fairies | Each fairy Song of Storms calls up at a planted bean sprout is a check. It wears the item it holds, and Link gets it by touching it |
 | Song Spot Fairies | Each fairy the Sun's Song and Song of Storms call up at their own spots is a check. It wears the item it holds, and Link gets it by touching it |
