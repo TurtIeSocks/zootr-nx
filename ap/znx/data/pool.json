@@ -10903,6 +10903,19 @@
         {
           "count": 1,
           "when": {
+            "setting": "npc-souls-games"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Lost Woods Target Scrub's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
             "setting": "npc-souls-merchants"
           }
         }
