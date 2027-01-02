@@ -43,9 +43,9 @@ guess = true
 
 [[check]]
 hash = 9014334373694749103
-needs = "smash"
-why = "the cracked wall on the room's side"
+needs = "bombchus"
+why = "the cracked wall is 4.8 m over the room's floor, with no floor at its foot: a Bombchu climbs to it, a bomb set below it doesn't reach. Its item lies on the floor under it"
 evidence = [
-    "game data: Spirit Temple Crack Wall A 01 9014334373694749103 at -42.2, 124.0, -47.5, nearest to this room's floor (4.8 m off)",
+    "the sun door's rule (flags.drawn.toml, flag #eaa23cd1), which waits on the same break: played with bombs 2026-12-07, and the guides' Bombchu",
+    "game data: Spirit Temple Crack Wall A 01 9014334373694749103 at -42.2, 124.0, -47.5; the room's floor is at y 119.15",
 ]
-guess = true

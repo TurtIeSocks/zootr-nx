@@ -143,19 +143,21 @@ evidence = [
 [[check]]
 hash = 13465518230305690104
 part = "b"
-needs = "smash"
-why = "the cracked wall on the upper walkway's west side"
+needs = "explosives"
+why = "the skull's west eye: a bomb or a Bombchu dropped through the far bridge's gap breaks it, and Link steps off the gap after it to land on the eye's rim, where the item lies"
 evidence = [
+    "playtest 2027-01-02: a bomb dropped through each gap broke its eye, and Link, off the east gap at 3.5, 116.2, -36.6, landed on the eye's rim and took what lay in it; the lava there cost half a heart",
+    "the mouth's rule (flags.drawn.toml, flag #16cb45c3): bombs and Bombchus dropped from the far bridge, and nothing swung from there reaches",
     "game data: Dodongo Cave Crack Wall A 02 13465518230305690104 at -3.6, 109.4, -34.6",
 ]
-guess = true
 
 [[check]]
 hash = 2004617935862037354
 part = "b"
-needs = "smash"
-why = "the cracked wall on the upper walkway's east side"
+needs = "explosives"
+why = "the skull's east eye: a bomb or a Bombchu dropped through the far bridge's gap breaks it, and Link steps off the gap after it to land on the eye's rim, where the item lies"
 evidence = [
+    "playtest 2027-01-02: a bomb dropped through each gap broke its eye, and Link, off the east gap at 3.5, 116.2, -36.6, landed on the eye's rim and took what lay in it; the lava there cost half a heart",
+    "the mouth's rule (flags.drawn.toml, flag #16cb45c3): bombs and Bombchus dropped from the far bridge, and nothing swung from there reaches",
     "game data: Dodongo Cave Crack Wall A 02 2004617935862037354 at 3.6, 109.4, -34.6",
 ]
-guess = true
