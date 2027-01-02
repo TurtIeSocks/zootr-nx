@@ -553,3 +553,24 @@ fn a_door_into_the_fields_bridge_landing_boots_its_first_arrival() {
     let doors = doors_in(&romfs, map::KAKARIKO_VILLAGE_CHILD, &led, &plain);
     assert!(!doors.iter().any(|d| first(d) == want), "{doors:?}");
 }
+
+/// The scene that raises the sword goes with its area: swapped for its flag
+/// where it played, which no new game sets.
+#[test]
+fn the_master_swords_first_pull_goes_with_its_area() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let all = Flows::shared(&romfs).unwrap();
+    let only_time = Skips {
+        areas: BTreeSet::from([Skip::Time]),
+        ..Default::default()
+    };
+    for skips in [Skips::every(), only_time] {
+        let (out, flags) = skip(&romfs, &all, &skips).unwrap();
+        let (plays, sets) = gifts::scene_marks(&out.flow(flow::DOOR_OF_TIME).unwrap(), SWORD_DRAW);
+        assert!(plays.is_empty(), "{SWORD_DRAW} still plays");
+        assert_eq!(sets.len(), 1, "{SWORD_DRAW}'s flag, once");
+        assert!(!flags.contains(&played_set(SWORD_DRAW)), "{flags:?}");
+    }
+}

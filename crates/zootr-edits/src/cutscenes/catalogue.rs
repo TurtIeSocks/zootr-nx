@@ -224,6 +224,9 @@ impl Catalogue {
         if skips.areas.contains(&Skip::DeathMountain) {
             named.extend(ERUPTIONS);
         }
+        if skips.areas.contains(&Skip::Time) {
+            named.push(SWORD_DRAW);
+        }
         // The final battle and the ending play whole, whatever the areas.
         let area = |c: &&Cutscene| covered(c.area, skips) && !super::whole(&c.name);
         let mut out: Vec<&Cutscene> = self
@@ -312,6 +315,7 @@ mod tests {
             .chain(&DEKU_DEATH)
             .chain(&IMPA)
             .chain(&ERUPTIONS)
+            .chain(&[SWORD_DRAW])
             .map(|n| n.get())
             .collect();
         assert!(named.iter().all(|n| catalogue.get(n).is_some()));
@@ -323,10 +327,10 @@ mod tests {
                 c.name
             );
         }
-        // Zelda's, the Deku Tree's and Impa's chains are swapped for flags,
-        // not relinked.
+        // Zelda's, the Deku Tree's, Impa's and the Master Sword's first pull
+        // are swapped for flags, not relinked.
         let mut names = names_of(&picked);
-        names.retain(|n| !among(n, &[&ZELDA, &DEKU_DEATH, &IMPA]));
+        names.retain(|n| !among(n, &[&ZELDA, &DEKU_DEATH, &IMPA, &[SWORD_DRAW]]));
         for flow in picked
             .iter()
             .flat_map(|c| &c.flows)

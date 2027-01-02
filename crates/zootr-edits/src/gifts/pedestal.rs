@@ -74,6 +74,13 @@ pub(super) fn in_draw(romfs: &Romfs, flow: &mut Flowchart, item: &ItemName) -> R
     Ok(Some(at))
 }
 
+/// The event that marks Link awake, and the one after it.
+fn waking(flow: &Flowchart) -> Result<(u16, Option<u16>)> {
+    let woke = flows::running_on(flow, SET_BOOL, GAME_DATA, WOKE);
+    let at = flows::one(flow, woke, format_args!("sets of {WOKE}"))?;
+    Ok((at, flow.next(at)))
+}
+
 /// Give `item` as Link wakes after the first pull.
 pub(super) fn in_wake(
     romfs: &Romfs,
@@ -81,9 +88,7 @@ pub(super) fn in_wake(
     flows: &Flows,
     item: &ItemName,
 ) -> Result<()> {
-    let woke = flows::running_on(flow, SET_BOOL, GAME_DATA, WOKE);
-    let at = flows::one(flow, woke, format_args!("sets of {WOKE}"))?;
-    let next = flow.next(at);
+    let (at, next) = waking(flow)?;
     let grant = granting(
         flow,
         flows,
@@ -92,6 +97,20 @@ pub(super) fn in_wake(
         next,
     )?;
     flow.link(Link::Next(at), Some(grant))
+}
+
+/// With [`RAISED`] skipped, nothing names a sword left in the pedestal: its
+/// grant runs inside the map change, where no window opens. So its window
+/// shows where another item's does, as Link wakes.
+pub(super) fn shown(rewrites: &mut Rewrites, flows: &Flows) -> Result<()> {
+    if !scene_marks(&rewrites.flow(FLOW)?, RAISED).0.is_empty() {
+        return Ok(());
+    }
+    rewrites.edit(WOKEN, |f| {
+        let (at, next) = waking(f)?;
+        let window = models(flows)?.show(f, string(SWORD), next)?;
+        f.link(Link::Next(at), Some(window))
+    })
 }
 
 /// The plain swap: before the equipment swap, give `item` once.
@@ -187,9 +206,10 @@ pub(super) fn swords(rewrites: &mut Rewrites, rules: Rules) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cutscenes;
     use crate::gifts::tests::{given_all, written};
     use crate::known::item;
-    use crate::settings::{At, DoorOfTime};
+    use crate::settings::{At, DoorOfTime, Skip, Skips};
     use zootr_content::notice::POPUP;
 
     fn on(ids: &[At]) -> Words {
@@ -288,6 +308,47 @@ mod tests {
         assert!(gear.contains(&draw.next(wait).unwrap()));
         assert!(!rewrites.contains_key(&flows::rel(RAISED)));
         assert!(!has(&rewrites, WOKEN, GOT));
+    }
+
+    // The raise scene alone named the sword, and the grant behind it runs
+    // while the map changes: skipped, he got it with no word.
+    #[test]
+    fn a_skipped_raise_names_the_sword_as_link_wakes() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = Flows::shared(&romfs).unwrap();
+        let time = Skips {
+            areas: BTreeSet::from([Skip::Time]),
+            ..Default::default()
+        };
+        let named = (
+            actor::POUCH_SYSTEM_ACTOR,
+            entry::EVENT_TRIGGER_SET_FOR_GET_WINDOW,
+        );
+        let shuffled = on(&[At::On(Setting::MasterSwordShuffle)]);
+        let plain = on(&[]);
+        for (ids, dealt, skips, windows) in [
+            (&plain, None, &time, 1),
+            (&shuffled, Some(SWORD), &time, 1),
+            (&shuffled, Some(item::HOOKSHOT), &time, 0),
+            (&plain, None, &Skips::default(), 0),
+        ] {
+            let (skipped, _) = cutscenes::skip(&romfs, &all, skips).unwrap();
+            let drops = (dealt.into_iter())
+                .map(|i| (pedestal().hash(), Dropped::from(i)))
+                .collect();
+            let rewrites = given_all(skipped, &drops, Default::default(), Rules::usual(ids));
+            let woken = rewrites.flow(WOKEN).unwrap();
+            let at = flows::running_on(&woken, named, ACTOR, SWORD);
+            assert_eq!(at.len(), windows, "{dealt:?}");
+            let Some(&at) = at.first() else { continue };
+            let (woke, next) = waking(&woken).unwrap();
+            assert_eq!(next, Some(at), "after event {woke}");
+            let line = woken.next(at).unwrap();
+            let said = flows::params_of(&woken.events[line as usize].kind).unwrap();
+            assert_eq!(param(said, field::MESSAGE_ID), Some(&*grant::GET_LINES[0]));
+        }
     }
 
     #[test]
