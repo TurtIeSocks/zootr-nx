@@ -313,6 +313,7 @@ trick-deku-water-room = true
 trick-deku-basement-dins-fire = true
 trick-dc-torches-bow = true
 trick-dc-baby-dodongo-wall = true
+explosives-breakables = true
 redeads-need-suns-song = true
 no-lens-of-truth-in = ["trick-no-lens-shadow-temple", "trick-no-lens-bottom-of-the-well"]
 no-goron-tunic-in = ["trick-no-goron-tunic-fire-temple"]

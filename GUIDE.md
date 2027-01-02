@@ -735,6 +735,14 @@ What logic expects Link to manage without, all off by default.
 | Dodongo's Cavern Side Room by Baby Dodongo | Logic expects Link to beat a Baby Dodongo beside the cracked wall of the Gold Skulltula's side room in Dodongo's Cavern, so its blast opens the wall. Off, it asks for a bomb or the hammer |
 | Kakariko Village Windmill by Boomerang | Logic expects Link to be able to get the Freestanding PoH check in the Windmill using a boomerang. Off, it asks for adult |
 
+#### Explosives
+
+What else logic counts as a way to break a breakable, all off by default.
+
+| Setting | What it does |
+|---|---|
+| Explosives Break Breakables | Logic may count a bomb or a Bombchu as what breaks a pot, a crate, a small rock, a shrub of grass or a plant, and reach its check that way. Off, it asks for something else at those checks: a blade, the Megaton Hammer, lifting it and throwing it, a roll, or a shot. Either way the game breaks them to a blast, as it always did |
+
 ## Targets
 
 A target is where a seed installs and where the game runs from. Each one

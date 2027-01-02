@@ -1559,6 +1559,7 @@
       "min": 0,
       "step": 1
     },
+    "explosives-breakables": "toggle",
     "fairy-fountain-fairies": "toggle",
     "fast-fishing": "toggle",
     "fast-songs": "toggle",

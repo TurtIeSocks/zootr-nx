@@ -565,7 +565,8 @@ mod tests {
                 "Lens of Truth",
                 "Goron Tunic",
                 "Zora Tunic",
-                "Tricks"
+                "Tricks",
+                "Explosives"
             ]
         );
         let differ: Vec<Setting> = (schema().iter())

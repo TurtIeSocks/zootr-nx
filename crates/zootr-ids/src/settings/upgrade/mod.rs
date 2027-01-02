@@ -211,7 +211,16 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     if from < SettingsVersion::STORY_NEEDS && super::randomized(settings) {
         settings.or_set(Setting::ChildStoryNeeds, ChildStory::Stones);
     }
+    breakables_blast(settings, from);
     kept
+}
+
+/// A blast counted as breaking a breakable in every seed, until Pro made it
+/// [`Setting::ExplosivesBreakables`]. A seed made before it keeps counting.
+pub fn breakables_blast(settings: &mut Settings, from: SettingsVersion) {
+    if from < SettingsVersion::EXPLOSIVE_BREAKABLES && super::randomized(settings) {
+        settings.or_set(Setting::ExplosivesBreakables, true);
+    }
 }
 
 /// NPC Gifts dealt the frogs' heart pieces too, before [`Setting::Frogs`].
@@ -396,6 +405,36 @@ mod tests {
         for item in STARTING.iter().flat_map(|(_, items)| *items) {
             assert!(starting::startable(item.word()).is_ok(), "{item}");
         }
+    }
+
+    /// A blast counted as breaking a breakable in every seed, until Pro made
+    /// it a setting: an older randomizer's seed keeps it, a newer one doesn't,
+    /// and a vanilla seed never does.
+    #[test]
+    fn old_randomizers_still_count_a_blast_as_breaking_a_breakable() {
+        let saved = |from| {
+            let mut s = Settings::from([(Setting::Chests, true.into())]);
+            upgrade(&mut s, from);
+            s.get(Setting::ExplosivesBreakables).cloned()
+        };
+        let on = Some(true.into());
+        assert_eq!(
+            saved(SettingsVersion::STORY_NEEDS),
+            on,
+            "a seed from before"
+        );
+        assert_eq!(saved(SettingsVersion::CURRENT), None, "a seed from after");
+        let vanilla = Settings::from([(Setting::Chests, false.into())]);
+        let mut vanilla = vanilla;
+        upgrade(&mut vanilla, SettingsVersion::STORY_NEEDS);
+        assert_eq!(vanilla.get(Setting::ExplosivesBreakables), None);
+        // A saved off stays off.
+        let mut off = Settings::from([
+            (Setting::Chests, true.into()),
+            (Setting::ExplosivesBreakables, false.into()),
+        ]);
+        upgrade(&mut off, SettingsVersion::STORY_NEEDS);
+        assert_eq!(off.get(Setting::ExplosivesBreakables), Some(&false.into()));
     }
 
     #[test]

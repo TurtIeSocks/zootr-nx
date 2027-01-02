@@ -31,9 +31,10 @@ pub const BLADE: f32 = 2.0;
 /// breaks it: they name groups of items, not what they get past. In
 /// order: a word folds before the words made of it (`shoot` before
 /// `projectile`).
-const FOLDS: [Ability; 10] = [
+const FOLDS: [Ability; 11] = [
     Ability::AdultSword,
     Ability::Melee,
+    Ability::Blast,
     Ability::Explosives,
     Ability::Fire,
     Ability::Smash,
@@ -46,6 +47,12 @@ const FOLDS: [Ability; 10] = [
 
 /// Name words that mark a variant of a kind, not its family.
 const VARIANTS: [&str; 3] = ["Respawn", "Dream", "DropFixed"];
+
+/// The attacks a breakable takes only with Pro's Explosives Break Breakables
+/// on: each one's word becomes [`Ability::Blast`], which reads the setting.
+/// A cracked wall, a boulder and an enemy still take `explosives` itself
+/// (`damage::kills`, and the places' own rules).
+const BLASTS: [Ability; 2] = [Ability::Bombs, Ability::Bombchus];
 
 /// The kinds modeled: the holders that break to give a drop, and the
 /// Goron City large pot. Kakariko's beehives wait: the model burns them,
@@ -189,8 +196,12 @@ fn from_table(t: &Table, landed: &[Landed], gyaml: &str) -> Outcome {
     for l in counted.filter(|l| l.breaks(t)) {
         let a = l.attack;
         let burns = a.burns && t.burns;
+        let blast = BLASTS.iter().any(|b| b.word() == a.word);
         breakers.push(Breaker {
-            word: a.word.clone(),
+            word: match blast {
+                true => Ability::Blast.word().to_owned(),
+                false => a.word.clone(),
+            },
             reach: a.reach,
             what: match burns {
                 true => format!("{} ({})", a.item, a.kind),
@@ -482,6 +493,32 @@ mod tests {
         let either = "fake-a and fake-b or fake-c";
         assert_eq!(rule(["fake-a", either]), format!("fake-a or {either}"));
         assert_eq!(rule(["fake-a", "fake-a and fake-b"]), "fake-a");
+    }
+
+    /// A breakable's blast is the word that reads Pro's setting, not the
+    /// bomb's or the Bombchu's own: the game breaks it either way.
+    #[test]
+    fn a_breakable_names_its_blast_by_the_setting() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let landed = land(&romfs, &attacks().attack).unwrap();
+        let gyaml = actor::OBJ_PLANT_GRASS_A_01.get();
+        let o = outcome(&romfs, &landed, gyaml).unwrap().unwrap();
+        let words: Vec<&str> = o.breakers.iter().map(|b| b.word.as_str()).collect();
+        assert!(words.contains(&Ability::Blast.word()), "{words:?}");
+        for bomb in [Ability::Bombs, Ability::Bombchus] {
+            assert!(!words.contains(&bomb.word()), "{bomb}: {words:?}");
+        }
+        assert!(words.contains(&Ability::Hammer.word()), "{words:?}");
+    }
+
+    /// What a blast is made of, so a rule that names it still reads as
+    /// asking for explosives.
+    #[test]
+    fn a_blast_names_explosives() {
+        assert!(names("lift or blast or hammer", Ability::Explosives.word()));
+        assert!(!names("lift or hammer", Ability::Explosives.word()));
     }
 
     fn breaker(word: Ability, reach: f32) -> Breaker {
