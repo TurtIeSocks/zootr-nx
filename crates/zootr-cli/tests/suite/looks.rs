@@ -158,6 +158,7 @@ fn every_statue_is_silent_and_solid() {
         actor::ENEMY_BUBBLE_BLUE,
         actor::ENEMY_BUBBLE_GREEN,
         actor::ENEMY_BUBBLE_RED,
+        actor::ENEMY_GOHMA_EGG,
         actor::ENEMY_KEESE_FIRE,
         actor::ENEMY_KEESE,
         actor::ENEMY_KEESE_TRUTH,
