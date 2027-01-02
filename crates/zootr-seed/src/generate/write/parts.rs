@@ -460,9 +460,7 @@ impl<'a> Parts<'a> {
         if new_game.on.has(Setting::DungeonShortcuts) {
             crate::shortcuts::write(builder)?;
         }
-        if crate::gate_letter::decides(&new_game.on) {
-            crate::gate_letter::write(romfs, builder)?;
-        }
+        crate::gate_letter::write(romfs, builder, &new_game.on)?;
         jabu_mouth::write(romfs, builder, new_game)?;
         if entrances::Shuffle::of(new_game).bosses {
             entrances::blows::write(romfs, builder)?;
