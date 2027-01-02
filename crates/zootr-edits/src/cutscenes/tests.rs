@@ -1,0 +1,555 @@
+use super::*;
+use crate::known::{area, field, flag, flow, map, scene};
+use oot_api::MeetDekuTree;
+
+#[test]
+fn a_skipped_banner_still_marks_its_area_visited() {
+    // The map and minimap show only visited areas (Mac, 2026-11-15).
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let (_, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &Skips::every()).unwrap();
+    for area in [
+        area::KOKIRI_FOREST,
+        area::DEATH_MOUNTAIN_TRAIL,
+        area::KAKARIKO_VILLAGE,
+    ] {
+        let visit = format!("{}.{area}=true", flag::IS_VISIT_LOCATION);
+        assert!(flags.contains(&visit), "{visit}");
+    }
+    let (_, none) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &Skips::default()).unwrap();
+    assert!(none.is_empty());
+}
+
+#[test]
+fn areas_come_from_the_name() {
+    needs_names!();
+    assert_eq!(area(scene::KOKIRI_0060), Some(Skip::Kokiri));
+    assert_eq!(area(scene::INSIDE_JABU_JABU_0010), Some(Skip::Jabu));
+    assert_eq!(area(scene::ZORA_0000), Some(Skip::Zora));
+    assert_eq!(area(scene::ZORA_FOUNTAIN_0010), Some(Skip::Zora));
+    assert_eq!(area(scene::GERUDO_VALLEY_0000), Some(Skip::Gerudo));
+    assert_eq!(area(scene::SY_OCARINA), None);
+    assert_eq!(area("Dm_X_0000"), None);
+    let mut ids: Vec<_> = AREAS.iter().map(|a| a.0).collect();
+    ids.sort();
+    ids.dedup();
+    assert_eq!(ids.len(), AREAS.len());
+}
+
+#[test]
+fn the_final_battle_and_the_ending_play_whole() {
+    needs_names!();
+    assert!(whole(scene::FINAL_BATTLE_0005));
+    assert!(whole(scene::ENDING_0000));
+    assert!(whole(scene::STAFF_CREDIT_0010));
+    assert!(!whole(scene::INSIDE_GANON_CASTLE_0150));
+    assert!(!whole(scene::KOKIRI_0060));
+}
+
+#[test]
+fn named_skips_set_their_flags() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let skips = Skips {
+        owl: true,
+        saria: true,
+        great_deku: true,
+        ..Default::default()
+    };
+    let (_, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
+    for f in [
+        &played_set(scene::LAKE_HRL_0010),
+        &format!("{}=true", flag::NPC_LAKE_HRL_0010_JUST_BEFORE_TALK),
+        &played_set(scene::KOKIRI_0045),
+        &format!("{}=true", flag::DEMO_KOKIRI_0050_AFTER_NEAR_END),
+    ] {
+        assert!(flags.contains(&f.to_owned()), "{f} in {flags:?}");
+    }
+    // The Great Deku Tree's meeting is cut where it plays, not set here.
+    let meeting = [
+        played_set(scene::KOKIRI_0075),
+        crate::steps::saving(MeetDekuTree::Complete),
+    ];
+    assert!(!meeting.iter().any(|f| flags.contains(f)), "{flags:?}");
+}
+
+#[test]
+fn the_fountains_are_trimmed_only_with_their_area() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let all = Flows::shared(&romfs).unwrap();
+    let mut without = Skips::every();
+    assert!(without.areas.remove(&Skip::Fairies));
+    for (skips, trimmed) in [(Skips::every(), true), (without, false)] {
+        let (out, _) = skip(&romfs, &all, &skips).unwrap();
+        for name in fountain::FOUNTAINS {
+            let rewritten = out.contains_key(&flows::rel(name));
+            assert_eq!(rewritten, trimmed, "{name} with its area skipped");
+        }
+    }
+}
+
+#[test]
+fn talons_skipped_wake_puts_away_the_cucco_link_held_up() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let caller = flow::GOTO_HYRULE_CASTLE;
+    let puts_away = |f: &Flowchart| flows::render(f).contains(entry::EVENT_DELETE_SHOW_ITEM.get());
+    assert!(!puts_away(&flows::load(&romfs, caller).unwrap().unwrap()));
+    let (out, _) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &Skips::every()).unwrap();
+    let wake = Flowchart::parse(&out[&flows::rel(caller)])
+        .unwrap()
+        .unwrap();
+    assert!(puts_away(&wake));
+    let rendered = flows::render(&wake);
+    let transition = format!(r#"{}="{}""#, field::EVENT_NAME, scene::HRL_CASTLE_0020);
+    assert!(!rendered.contains(&transition));
+}
+
+#[test]
+fn the_fields_arrival_still_sets_the_clock_and_the_owls_flag_comes_at_his_end() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let skips = Skips::every();
+    let (out, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
+    let rendered = |flow: &str| {
+        let f = Flowchart::parse(&out[&flows::rel(flow)]).unwrap().unwrap();
+        flows::render(&f)
+    };
+    // The new game leaves the triggers' flags to the flows, but for the
+    // sword's discovery, which it stops from starting at all.
+    for n in FLAG_AT_END.into_iter().filter(|n| *n != SWORD) {
+        assert!(
+            !flags.iter().any(|f| f.contains(n.get())),
+            "{n} in {flags:?}"
+        );
+    }
+    let hyrule = rendered(flow::GOTO_HYRULE_CASTLE);
+    assert!(!hyrule.contains(&format!(
+        r#"{}="{}""#,
+        field::EVENT_NAME,
+        scene::HRL_FIELD_0000
+    )));
+    assert!(!hyrule.contains(&format!(
+        r#"{}="{}""#,
+        field::EVENT_NAME,
+        scene::HRL_FIELD_0010
+    )));
+    assert!(hyrule.contains(&format!(
+        "{}({}=7 {}=30)",
+        entry::EVENT_TRIGGER_SET_TIME,
+        field::TIME_HOUR,
+        field::TIME_MIN
+    )));
+    // The clock starts the frame before, or the time is lost.
+    let castle = Flowchart::parse(&out[&flows::rel(flow::GOTO_HYRULE_CASTLE)]);
+    let castle = castle.unwrap().unwrap();
+    for at in flows::running(&castle, WORLD) {
+        let before = castle.links_to(at);
+        let waits = flows::running(&castle, WAIT);
+        assert!(
+            !before.is_empty()
+                && before
+                    .iter()
+                    .all(|l| matches!(l, Link::Next(e) if waits.contains(e))),
+            "#{at}: {before:?}"
+        );
+    }
+    assert!(hyrule.contains(&format!(
+        r#"{}="{PLAYED}.{}" Index=-1 Value=true"#,
+        field::GAME_DATA_NAME,
+        scene::HRL_FIELD_0010
+    )));
+    let door = rendered(flow::DOOR_OF_TIME);
+    let opens = [
+        scene::TIME_TEMPLE_0010,
+        scene::TIME_TEMPLE_0020,
+        scene::TIME_TEMPLE_0040,
+    ];
+    for n in opens {
+        let plays = format!(r#"{}="{n}""#, field::EVENT_NAME);
+        let transition = entry::EVENT_TRANSITION.get();
+        assert!(
+            !door
+                .lines()
+                .any(|l| l.contains(transition) && l.contains(&plays))
+        );
+        assert!(door.contains(&format!(
+            r#"{}="{PLAYED}.{n}" Index=-1 Value=true"#,
+            field::GAME_DATA_NAME,
+        )));
+    }
+    // Everything else skipped still sets its flag.
+    assert!(flags.contains(&played_set(scene::HRL_FIELD_0000)));
+}
+
+/// What event `e` of `flow` runs when it is the copy `c`, and the event
+/// it goes on to.
+fn runs(flow: &Flowchart, e: u16, c: &cut::Effect) -> Option<Option<u16>> {
+    match (&flow.events[e as usize].kind, c) {
+        (
+            EventKind::Action {
+                actor,
+                action,
+                params,
+                next,
+            },
+            cut::Effect::Action {
+                actor: a,
+                action: b,
+                params: p,
+            },
+        ) => {
+            let actor = flow.actor_of(*actor);
+            (actor.name == a.name && actor.actions[*action as usize] == *b && params == p)
+                .then_some(*next)
+        }
+        (
+            EventKind::SubFlow {
+                flowchart,
+                entry_point,
+                params,
+                next,
+            },
+            cut::Effect::Call {
+                flowchart: f,
+                entry_point: g,
+                params: p,
+            },
+        ) => (flowchart == f && entry_point == g && params == p).then_some(*next),
+        _ => None,
+    }
+}
+
+#[test]
+fn each_caller_of_a_cut_scene_sets_its_flag_where_the_transition_was_and_runs_its_effects_once() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let catalogue = Catalogue::load(&romfs).unwrap();
+    let all = Flows::shared(&romfs).unwrap();
+    // The arrival skip sets some of the same flags.
+    let skips = Skips {
+        arrivals: false,
+        ..Skips::every()
+    };
+    let (out, flags) = skip(&romfs, &all, &skips).unwrap();
+    let cuts = catalogue.cut(&skips, &all);
+    assert!(cuts.len() > 60, "{}", cuts.len());
+    let mut copied = 0;
+    for (c, plan) in &cuts {
+        let flag = played_flag(&c.name);
+        // A scene nothing plays has its flag from the new game, unless
+        // a graph waits on it.
+        assert_eq!(
+            flags.contains(&format!("{flag}=true")),
+            c.flows.is_empty() && !c.graph,
+            "{}",
+            c.name
+        );
+        for flow in &c.flows {
+            let vanilla = &all.charts[flow];
+            let after = Flowchart::parse(&out[&flows::rel(flow)]).unwrap().unwrap();
+            let was = gifts::scene_marks(vanilla, &c.name).0.len();
+            let (plays, sets) = gifts::scene_marks(&after, &c.name);
+            assert!(plays.is_empty(), "{flow} still plays {}", c.name);
+            assert_eq!(sets.len(), was, "{flow} sets {flag} once per transition");
+            for at in sets {
+                let EventKind::Action { next, .. } = after.events[at as usize].kind else {
+                    panic!("{flag} isn't set by an action");
+                };
+                let mut at = next;
+                for copy in &plan.copies {
+                    let e = at.unwrap_or_else(|| panic!("{flow} ends before {}", c.name));
+                    at = runs(&after, e, copy).unwrap_or_else(|| {
+                        panic!("{flow} runs something else than {copy:?} after {flag}")
+                    });
+                    copied += 1;
+                }
+            }
+        }
+    }
+    assert!(copied > 20, "{copied}");
+}
+
+#[test]
+fn a_scene_outside_its_areas_setting_is_untouched() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let catalogue = Catalogue::load(&romfs).unwrap();
+    let all = Flows::shared(&romfs).unwrap();
+    let skips = Skips {
+        areas: BTreeSet::from([Skip::Goron]),
+        ..Default::default()
+    };
+    let (out, flags) = skip(&romfs, &all, &skips).unwrap();
+    let cuts = catalogue.cut(&skips, &all);
+    let names: Vec<&str> = cuts.iter().map(|(c, _)| c.name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            scene::GORON_0000,
+            scene::GORON_0020,
+            scene::GORON_0025,
+            scene::GORON_0030
+        ]
+    );
+    // Only the callers of Goron City's scenes are written, not the song
+    // scenes' or the dungeon exits'.
+    let theirs: BTreeSet<String> = catalogue
+        .picked(&skips)
+        .iter()
+        .flat_map(|c| &c.flows)
+        .chain(cuts.iter().flat_map(|(c, _)| &c.flows))
+        .map(|f| flows::rel(f))
+        .collect();
+    assert!(out.keys().all(|w| theirs.contains(w)), "{:?}", out.keys());
+    assert!(out.contains_key(&flows::rel(flow::GET_STONE_OF_FIRE)));
+    assert!(!out.contains_key(&flows::rel(flow::SAGE_OF_FIRE)));
+    let goron = |f: &String| f.contains("Dm_Goron_") || f == "IsVisitLocation.GoronCity=true";
+    assert!(flags.iter().all(goron), "{flags:?}");
+}
+
+/// The pot's roulette spins it, reads its face and drops its prize. Cut,
+/// a bomb in the pot left the game waiting.
+#[test]
+fn the_spinning_pots_scenes_play() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let catalogue = Catalogue::load(&romfs).unwrap();
+    for n in [scene::GORON_0040, scene::GORON_0045] {
+        let c = catalogue.get(n).unwrap();
+        assert!(!c.tier.skippable(), "{n}: {:?}", c.tier);
+    }
+}
+
+/// Goron City's graph lights the torches and starts the pot once the
+/// pot's first scene has played. Set at new game, the pot spun from
+/// the first visit.
+#[test]
+fn a_flag_a_graph_reads_is_set_where_its_scene_would_play() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let catalogue = Catalogue::load(&romfs).unwrap();
+    assert!(catalogue.get(scene::GORON_0010).unwrap().graph);
+    let skips = Skips {
+        areas: BTreeSet::from([Skip::Goron]),
+        ..Default::default()
+    };
+    let (out, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
+    assert!(!flags.contains(&played_set(scene::GORON_0010)), "{flags:?}");
+    let rel = flows::rel(flow::GORON_CITY_LARGE_POT);
+    let pot = flows::render(&Flowchart::parse(&out[&rel]).unwrap().unwrap());
+    let plays = format!(r#"{}="{}""#, field::EVENT_NAME, scene::GORON_0010);
+    assert!(!pot.contains(&plays), "{pot}");
+    assert!(pot.contains(&format!(
+        r#"{}="{PLAYED}.{}" Index=-1 Value=true"#,
+        field::GAME_DATA_NAME,
+        scene::GORON_0010
+    )));
+}
+
+/// Gerudo Valley's graph only starts the valley's first-visit pan, once:
+/// it reads its scene's flag as an intro's entrance does, so a skip sets
+/// it at new game (#1295).
+#[test]
+fn a_graph_that_only_starts_its_scene_is_its_once_guard() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let catalogue = Catalogue::load(&romfs).unwrap();
+    let skips = Skips {
+        areas: BTreeSet::from([Skip::Gerudo]),
+        ..Default::default()
+    };
+    let (_, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
+    let pan = scene::GERUDO_VALLEY_0000;
+    let c = catalogue.get(pan).unwrap();
+    assert!(c.map && c.flows.is_empty() && !c.graph);
+    assert!(flags.contains(&played_set(pan)), "{flags:?}");
+}
+
+/// Dodongo's Cavern's first pan is started by a graph that also runs the
+/// one breaking the first cracked wall, which stays broken once the pan
+/// has played. Set at new game, the wall was never there.
+#[test]
+fn a_graph_whose_module_breaks_a_wall_isnt_only_a_guard() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let catalogue = Catalogue::load(&romfs).unwrap();
+    let pan = scene::DODONGO_CAVE_0000;
+    assert!(catalogue.get(pan).unwrap().graph);
+    let all = Flows::shared(&romfs).unwrap();
+    let (_, flags) = skip(&romfs, &all, &Skips::every()).unwrap();
+    assert!(!flags.contains(&played_set(pan)), "{flags:?}");
+}
+
+/// The Great Deku Tree's death, on the way out of his dungeon, holds a
+/// pre-rendered movie, so it goes whole: each of its transitions sets
+/// its played flag where it stood, and none is set at new game (#1304).
+#[test]
+fn the_deku_trees_death_is_swapped_whole_for_its_flags() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let skips = Skips {
+        areas: BTreeSet::from([Skip::Kokiri]),
+        ..Default::default()
+    };
+    let (out, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
+    let escape = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
+    let f = Flowchart::parse(&out[&flows::rel(escape)])
+        .unwrap()
+        .unwrap();
+    for n in DEKU_DEATH {
+        let plays = (f.events.iter()).filter(|e| transition(&f, &e.kind) == Some(n.get()));
+        assert_eq!(plays.count(), 0, "{n} still plays");
+        let sets = (0u16..f.events.len() as u16).filter(|&i| crate::wrapper::swapped(&f, i, n));
+        assert_eq!(sets.count(), 1, "{n}");
+        assert!(!flags.contains(&played_set(n)), "{n}");
+    }
+}
+
+/// King Dodongo's death cutscene goes with his dungeon's skip, as every
+/// other boss's does: each transition to it in his flow becomes its played
+/// flag, the flag isn't set at a new game (a graph reads it as "the boss is
+/// down"), and unskipped the scene plays on both its ways.
+#[test]
+fn king_dodongos_death_cutscene_is_swapped_for_its_flag_with_his_area_skipped() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let skips = Skips {
+        areas: BTreeSet::from([Skip::Dodongo]),
+        ..Default::default()
+    };
+    let (out, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
+    let f = Flowchart::parse(&out[&flows::rel(flow::GET_STONE_OF_FIRE)])
+        .unwrap()
+        .unwrap();
+    let plays = |flow: &Flowchart| {
+        (flow.events.iter())
+            .filter(|e| transition(flow, &e.kind) == Some(scene::DODONGO_CAVE_BOSS_OUT.get()))
+            .count()
+    };
+    assert_eq!(plays(&f), 0, "the death cutscene still plays");
+    let sets = (0u16..f.events.len() as u16)
+        .filter(|&i| crate::wrapper::swapped(&f, i, scene::DODONGO_CAVE_BOSS_OUT))
+        .count();
+    assert_eq!(sets, 2, "each transition became its flag");
+    assert!(
+        !flags.contains(&played_set(scene::DODONGO_CAVE_BOSS_OUT)),
+        "{flags:?}"
+    );
+    let vanilla = flows::load(&romfs, flow::GET_STONE_OF_FIRE)
+        .unwrap()
+        .unwrap();
+    assert_eq!(plays(&vanilla), 2, "vanilla plays it on both ways");
+}
+
+/// King Dodongo's and Volvagia's blue warps go out white. Taken again,
+/// the scene outside was all that brought the picture back, so its flag
+/// alone left the screen white for good.
+#[test]
+fn a_cleared_dungeons_warp_still_fades_back_in() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let skips = Skips {
+        areas: BTreeSet::from([Skip::DeathMountain]),
+        ..Default::default()
+    };
+    let (mut out, _) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
+    crate::wrapper::pass(&Flows::shared(&romfs).unwrap(), &mut out).unwrap();
+    let f = Flowchart::parse(&out[&flows::rel(scene::SY_BANC_CHANGE_ESCAPE_DUNGEON)]);
+    let f = f.unwrap().unwrap();
+    for scene in WHITED {
+        let sets = gifts::scene_marks(&f, scene).1;
+        assert_eq!(sets.len(), 1, "{scene}");
+        let back = f.next(sets[0]).expect("something runs after the flag");
+        assert!(crate::wrapper::fades_in(&f, back), "{scene}");
+    }
+}
+
+/// The broken stair's graph drops it once its scene has played, which
+/// the bomb flowers start. Set at new game, the stair started dropped.
+#[test]
+fn a_scene_a_gimmick_plays_isnt_flagged_at_new_game() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let catalogue = Catalogue::load(&romfs).unwrap();
+    let stair = catalogue.get(scene::DODONGO_CAVE_0010).unwrap();
+    assert!(stair.graph && stair.flows.is_empty());
+    let all = Flows::shared(&romfs).unwrap();
+    let (_, flags) = skip(&romfs, &all, &Skips::every()).unwrap();
+    assert!(!flags.contains(&played_set(scene::DODONGO_CAVE_0010)));
+}
+
+/// The Shadow Trial's graph drops its gold block once the block's scene
+/// has played, asking for the scene by name, not its flag. Set at new
+/// game, the block was never there.
+#[test]
+fn a_scene_a_graph_asks_for_by_name_isnt_flagged_at_new_game() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let catalogue = Catalogue::load(&romfs).unwrap();
+    let all = Flows::shared(&romfs).unwrap();
+    let (_, flags) = skip(&romfs, &all, &Skips::every()).unwrap();
+    for n in [
+        scene::INSIDE_GANON_CASTLE_0007,
+        scene::INSIDE_GANON_CASTLE_0040,
+    ] {
+        assert!(catalogue.get(n).unwrap().graph, "{n}");
+        assert!(!flags.contains(&played_set(n)), "{n}");
+    }
+    // Skipped by name, the intro is flagged all the same.
+    assert!(flags.contains(&played_set(scene::KOKIRI_0030)));
+}
+
+/// The Saria skip's first arrival rides the field's bridge landing: a
+/// door led there boots it the first time, and the forest's own door
+/// keeps it when it leads home.
+#[test]
+fn a_door_into_the_fields_bridge_landing_boots_its_first_arrival() {
+    use crate::entrances::{BLOCK, Entrances, Table, fixture::doors_in};
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let mut table = Table::read(&romfs).unwrap();
+    let new_game = NewGame {
+        skips: Skips {
+            saria: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    doors(&new_game, &mut table).unwrap();
+    let bridge = (table.exits().iter())
+        .find(|e| e.name == field::LOST_WOOD_BRIDGE_FRONT_OF_HYRULE_FIELD.get())
+        .unwrap();
+    let way = (table.exits().iter())
+        .find(|e| e.id.starts_with("kakariko-village>hyrule-field"))
+        .unwrap();
+    let led = Entrances::led(&table, &[(way.id.as_str(), bridge.id.as_str())]);
+    let first = |d: &[String; BLOCK.len()]| [d[5].clone(), d[6].clone()];
+    let arrival = crate::known::scene::SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD.to_string();
+    let want = [arrival.clone(), crate::flags::played_flag(&arrival)];
+    for node in [map::KAKARIKO_VILLAGE_CHILD, map::KOKIRI_FOREST_CHILD] {
+        let doors = doors_in(&romfs, node, &led, &table);
+        assert!(doors.iter().any(|d| first(d) == want), "{node}: {doors:?}");
+    }
+    let plain = Table::read(&romfs).unwrap();
+    let doors = doors_in(&romfs, map::KAKARIKO_VILLAGE_CHILD, &led, &plain);
+    assert!(!doors.iter().any(|d| first(d) == want), "{doors:?}");
+}

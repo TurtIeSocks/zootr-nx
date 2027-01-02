@@ -97,7 +97,6 @@ pub(crate) const KEPT: &[(&FlowName, &str)] = &[
     (scene::LON_LON_0020, MINIGAME),
     (scene::LON_LON_0040, MINIGAME),
     (scene::ZORA_0020, MINIGAME),
-    (scene::DODONGO_CAVE_BOSS_OUT, BOSS),
     (scene::FINAL_BATTLE_0030, BOSS),
     (scene::FINAL_BATTLE_BOSS_IN, BOSS),
     (scene::GERUDO_0010, LISTENED),
