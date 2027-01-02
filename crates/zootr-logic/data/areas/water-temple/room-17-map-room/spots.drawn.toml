@@ -13,6 +13,16 @@ evidence = [
     "game data: the chest stands at 36.8, 119.5, -4.5 and the tablet at 39.9, 121.1, -4.5. The room's floor is at 100.0",
 ]
 
+# The ledge is reached at the middle water alone. A part of its own keeps that
+# from the floor's checks, which every level reaches.
+[[part]]
+key = "c"
+at = "33.7,111.5,-4.5"
+why = "the ledge before the cracked wall on the room's east side"
+evidence = [
+    "game data: Water Temple Crack Wall A 01 8260753825821756465 at 34.7, 111.5, -4.5, half a metre over the middle water",
+]
+
 [[part-name]]
 part = "a"
 name = "the Map room's floor"
@@ -20,3 +30,7 @@ name = "the Map room's floor"
 [[part-name]]
 part = "b"
 name = "the top of the Map room: the Map chest and the low water's tablet"
+
+[[part-name]]
+part = "c"
+name = "the ledge before the cracked wall on the east side"

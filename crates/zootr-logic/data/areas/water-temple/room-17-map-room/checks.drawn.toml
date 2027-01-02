@@ -21,8 +21,9 @@ guess = true
 
 [[check]]
 hash = 8260753825821756465
-needs = "water:middle and swim and smash"
-why = "the cracked wall on the room's east side, at the middle water: a bomb or the hammer opens the alcove behind it"
+part = "c"
+needs = "smash"
+why = "the cracked wall on the room's east side: a bomb or the hammer opens the alcove behind it"
 evidence = [
     "game data: Water Temple Crack Wall A 01 8260753825821756465 at 34.7, 111.5, -4.5 takes full damage from bombs and the hammer (kinds.toml)",
 ]

@@ -60,3 +60,21 @@ evidence = [
     "the level: low or middle, read from this entry's own evidence above (the water at another level was the Lullaby before the Water Temple's levels)",
 ]
 guess = true
+
+[[link]]
+to = "c"
+needs = "water:middle and swim"
+via = "swim"
+why = "at the middle water, across the pool to the ledge before the cracked wall on the room's east side"
+evidence = [
+    "guides (raw/ign/water-temple.md:108): at the middle water Link swims through the Map room to a cracked wall over the torches and blasts it",
+    "game data: the wall stands at 34.7, 111.5, -4.5, half a metre over the middle water",
+]
+
+[[link]]
+from = "c"
+to = "a"
+needs = "always"
+via = "drop"
+why = "off the ledge into the pool"
+guess = true

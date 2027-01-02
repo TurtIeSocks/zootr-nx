@@ -55,6 +55,18 @@ needs = "keys:water-temple:4 and hookshot and swim and zeldas-lullaby"
 why = "the door from 0 to 5, the door from 0 at the middle water to 0b at the middle water, the door from 0 at the low water to 0c at the low water first, the water left low, then out of reach"
 
 [[part]]
+part = "0f"
+era = "child"
+needs = "never"
+why = "the door from 0 to 5, the door from 0 at the low water to 0c at the low water, the door from 0 at the middle water to 0b at the middle water first, the water left middle, then out of reach"
+
+[[part]]
+part = "0f"
+era = "adult"
+needs = "(keys:water-temple:4 and hookshot) or (keys:water-temple:4 and bow)"
+why = "the door from 0 to 5, the door from 0 at the low water to 0c at the low water, the door from 0 at the middle water to 0b at the middle water first, the water left middle, then out of reach"
+
+[[part]]
 part = "1"
 needs = "keys:water-temple:4"
 why = "the door from 0 to 5, the door from 0 at the low water to 0c at the low water, the door from 0 at the middle water to 0b at the middle water first, the water left middle, then out of reach"
@@ -197,6 +209,11 @@ part = "17b"
 era = "adult"
 needs = "(water:low and keys:water-temple:4 and hookshot) or (water:high and keys:water-temple:4 and hookshot and zeldas-lullaby)"
 why = "at the low water: the door from 0 to 5, the door from 0 at the middle water to 0b at the middle water, the door from 0 at the low water to 0c at the low water first, the water left low, then out of reach. at the high water: the door from 0 to 5, the door from 0 at the middle water to 0b at the middle water, the door from 0 at the low water to 0c at the low water first, the water left low, then out of reach"
+
+[[part]]
+part = "17c"
+needs = "keys:water-temple:3"
+why = "the door from 0 to 5, the door from 0 at the middle water to 0b at the middle water first, then out of reach"
 
 [[part]]
 part = "18"
