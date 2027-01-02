@@ -186,7 +186,8 @@ impl Steps {
             };
             let program = shows::within(own.as_ref(), standing, gd)?;
             // A cracked wall's seat stands only once the wall is broken.
-            let program = match super::seats::broken(m.holder, holder.check) {
+            let broken = super::seats::broken(checks, m.holder, step.of, holder.check, gd)?;
+            let program = match broken {
                 Some(broken) => and(broken, program),
                 None => program,
             };

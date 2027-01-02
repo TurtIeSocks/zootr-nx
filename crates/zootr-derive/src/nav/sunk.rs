@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use oot_api::Check;
 use ounce_romfs::Romfs;
 use zootr_edits::pickups::{self, seats};
@@ -60,10 +60,16 @@ fn grounds(romfs: &Romfs) -> Result<BTreeMap<Check, Vec<f32>>> {
                 continue;
             };
             let ([x, y, z], [dx, dz]) = (rock.pose.at, seats::aside(check.hash()));
-            let at = [x + dx, y, z + dz];
-            let ground = under(&level.walls.solid, check.hash(), at);
-            let ground = ground.with_context(|| format!("{check:?} stands on nothing"))?;
-            out.entry(check).or_default().push(ground - y);
+            // Looked for round where it's kept: one lies a storey down.
+            let at = [x + dx, y + seats::ground(check.hash()), z + dz];
+            // The solid floor has holes under some walls where the walkable
+            // one goes on.
+            let ground = under(&level.walls.solid, check.hash(), at)
+                .or_else(|| level.mesh.footing(at, REACH).map(|f| f.height));
+            // No floor within reach: the item would hang in the air.
+            out.entry(check)
+                .or_default()
+                .push(ground.map_or(f32::NAN, |g| g - y));
         }
     }
     Ok(out)
@@ -78,7 +84,7 @@ fn every_rocks_item_lies_on_its_ground() {
     for (check, measured) in grounds(&romfs).unwrap() {
         let kept = seats::ground(check.hash());
         for up in measured {
-            if (up - kept).abs() > OFF {
+            if up.is_nan() || (up - kept).abs() > OFF {
                 wrong.push(format!("    (Check::{check:?}, {up:.2}),"));
             }
         }

@@ -58,12 +58,17 @@ pub fn keyed_as(of: u64) -> u64 {
 }
 
 /// How far from its rock a seat lies flat, in metres along x and z, where
-/// something else stands in the rock's middle.
-const ASIDE: [(Check, [f32; 2]); 2] = [
+/// Link can't take it from the rock's middle.
+const ASIDE: [(Check, [f32; 2]); 5] = [
     // A silver rupee: toward where Link stands as he lifts the rock.
     (Check::GanonsCastleFireTrialGoldRock, [0.9, -0.6]),
     // The cliff's face: toward the path.
     (Check::DMTFallingRocksPathRedBoulder, [-0.5, -0.5]),
+    // A cracked floor opens a hole: onto its edge, where Link swings.
+    (Check::DodongosCavern1FBeforeBossCrackedFloor, [0.0, -4.0]),
+    (Check::FireTemple3FBoulderMazeCrackedFloor, [-3.2, 0.0]),
+    // High up in the wall, out of reach: to the room's floor below.
+    (Check::SpiritTemple2FLizalfosSunRoomWall, [2.25, 0.0]),
 ];
 
 /// How far from the rock placed as `of` its seat lies flat, along x and z.
@@ -76,11 +81,13 @@ pub fn aside(of: u64) -> [f32; 2] {
 /// each rock not standing on it: the game sinks some into the floor, where
 /// an item would lie unseen, and leaves some over it. The derive checks
 /// each against the floor it reads (`nav::sunk`).
-const GROUND: [(Check, f32); 53] = [
+const GROUND: [(Check, f32); 85] = [
     (Check::BotWB2BasementBoulder4, -0.06),
     (Check::BotWB2BasementBoulder5, 0.11),
     (Check::BotWB2BasementBoulder7, 0.21),
     (Check::BotWB2BasementBoulder8, 0.36),
+    (Check::ColossusGreatFairyFountainWall, 0.21),
+    (Check::DMCGreatFairyFountainWall, 0.63),
     (Check::DMCNearDekuScrubRedBoulder2, -0.77),
     (Check::DMCNearFireTempleRedBoulder1, -0.13),
     (Check::DMCNearFireTempleRedBoulder2, -0.07),
@@ -89,9 +96,27 @@ const GROUND: [(Check, f32); 53] = [
     (Check::DMTAboveSignpostsBoulder1, 0.15),
     (Check::DMTAboveSignpostsRedBoulder1, 0.24),
     (Check::DMTAboveSignpostsRedBoulder2, 0.64),
+    (Check::DMTChestWall, 0.27),
     (Check::DMTFallingRocksPathRedBoulder, -0.09),
+    (Check::DMTGreatFairyFountainWall, 0.24),
     (Check::DMTNearDodongosCavernRedBoulder1, 0.06),
     (Check::DMTNearDodongosCavernRedBoulder2, 0.06),
+    (Check::DMTNearKakarikoWall, 0.57),
+    (Check::DodongosCavern1FBeforeBossCrackedFloor, 0.29),
+    (Check::DodongosCavern1FEntranceWall, 0.25),
+    (Check::DodongosCavern1FMainHallWall1, 0.29),
+    (Check::DodongosCavern1FMainHallWall2, 0.37),
+    (Check::DodongosCavern1FMainHallWall3, -0.05),
+    (Check::DodongosCavern1FMainHallWall4, 0.13),
+    (Check::DodongosCavern2FBladeRoomWall1, 0.14),
+    (Check::DodongosCavern2FBladeRoomWall2, 0.40),
+    (Check::DodongosCavern2FMainHallWall2, 0.15),
+    (Check::DodongosCavern2FSkullEastEye, -0.42),
+    (Check::DodongosCavern2FSkullWestEye, -0.43),
+    (Check::DodongosCavern2FStaircaseWall1, -0.35),
+    (Check::DodongosCavern2FStaircaseWall2, 0.24),
+    (Check::FireTemple1FBigLavaRoomWall, 0.12),
+    (Check::FireTemple3FBoulderMazeCrackedFloor, -0.07),
     (Check::GCMazeAdultSilverRock3, 0.08),
     (Check::GCMazeAdultSilverRock5, 0.06),
     (Check::GCMazeAdultSilverRock6, 0.07),
@@ -109,6 +134,10 @@ const GROUND: [(Check, f32); 53] = [
     (Check::GCMazeRedBoulder2, 0.08),
     (Check::GCMazeRedBoulder4, 0.10),
     (Check::GCMazeRedBoulder5, -0.06),
+    (Check::GCMiddleFloorWall1, 0.38),
+    (Check::GCMiddleFloorWall2, 0.16),
+    (Check::GCMiddleFloorWall3, 0.17),
+    (Check::GCMiddleFloorWall4, 0.29),
     (Check::GCUpperStaircaseBoulder1, 0.18),
     (Check::GCUpperStaircaseBoulder4, 0.08),
     (Check::GVBoulder, 0.50),
@@ -120,9 +149,17 @@ const GROUND: [(Check, f32); 53] = [
     (Check::GVNearPillarRedBoulder3, -0.44),
     (Check::GVNearPillarRedBoulder4, 0.30),
     (Check::GVNearPillarRedBoulder5, 0.31),
+    (Check::GraveyardFairyFountainWall, 0.32),
+    (Check::HCGardenWall, 0.23),
+    (Check::HCStormsGrottoWall1, 0.18),
+    (Check::HCStormsGrottoWall2, 0.38),
+    (Check::HCStormsGrottoWall3, 0.23),
     (Check::HFNearCowGrottoBoulder, 0.46),
     (Check::HFWestBoulder, 0.41),
     (Check::OGCGoldRock, -0.07),
+    (Check::ShadowTempleB3GibdoRoomWall, 0.39),
+    (Check::ShadowTempleB4BoatRoomWall, 0.06),
+    (Check::SpiritTemple2FLizalfosSunRoomWall, -4.85),
     (Check::ZFAdultSilverRock1, 0.26),
     (Check::ZFAdultSilverRock2, 0.22),
     (Check::ZFAdultSilverRock3, 0.22),
@@ -147,18 +184,39 @@ pub(crate) fn own_gate(of: u64) -> Option<Presence> {
     })
 }
 
-/// The program a wall `holder`, whose check is `check`, keeps its seats by:
-/// the hook's known Bool for the check, which its known poll sets once the
-/// wall's key says it's broken. A wall's model leaves a gap along its bottom
-/// middle, so an item lying where it stood shows through it, and could be
-/// taken through the wall (maintainer, 2027-01-01, smashable walls spec).
-/// `None` for any other holder, whose model covers its seat. The Bool is the
-/// seed's own, so it's read by name rather than through GameData, which has
-/// no entry for it while the maps are being written.
-pub(crate) fn broken(holder: &str, check: u64) -> Option<Vec<Op>> {
-    WALLS
-        .places(holder)
-        .then(|| by_name(&crate::picked::known_flag(check), Op::Bool))
+/// The program a wall keeps its seats by, for the wall placed as `of`, a
+/// `holder` whose check is `check`: the hook's known Bool for the check,
+/// which its known poll sets once the wall's key says it's broken. A wall's
+/// model leaves a gap along its bottom middle, so an item lying where it
+/// stood shows through it, and could be taken through the wall (maintainer,
+/// 2027-01-01, smashable walls spec). A wall the game takes away by a gate of
+/// its own, as it does the Hyrule Castle garden's once Link owns a Great
+/// Fairy's gift, is open too: nothing is left to break, and its item would
+/// never show. `None` for any other holder, whose model covers its seat. The
+/// Bool is the seed's own, so it's read by name rather than through GameData,
+/// which has no entry for it while the maps are being written.
+pub(crate) fn broken(
+    checks: &[ItemCheck],
+    holder: &str,
+    of: u64,
+    check: u64,
+    gd: &GameData,
+) -> Result<Option<Vec<Op>>> {
+    if !WALLS.places(holder) {
+        return Ok(None);
+    }
+    let broken = by_name(&crate::picked::known_flag(check), Op::Bool);
+    let own = checks.iter().find(|c| c.hash == of);
+    Ok(Some(match own.and_then(|c| c.presence.clone()) {
+        Some(Presence { flag, negated }) => {
+            let gone = Presence {
+                flag,
+                negated: !negated,
+            };
+            shows::or(broken, shows::read(&gone, gd)?)
+        }
+        None => broken,
+    }))
 }
 
 /// The BoolExp a seat holding no steps stands by: a gold rock's lift, or a
@@ -208,7 +266,8 @@ impl Seats {
                 continue;
             }
             let got = crate::picked::got(m.of);
-            let (own, lazy) = match (own_gate(m.of), broken(m.holder, links.main(m.of))) {
+            let broken = broken(checks, m.holder, m.of, links.main(m.of), gd)?;
+            let (own, lazy) = match (own_gate(m.of), broken) {
                 (None, None) => {
                     // A plain pickup's seat stands until its check is got.
                     if !m.built() {
@@ -576,8 +635,8 @@ mod tests {
 
     /// The Hyrule Castle garden wall stands on a flag of the game's own: it's
     /// gone once Link owns a Great Fairy's Gift of Improved Spin. Its seat
-    /// sheds that gate and stands by its own, so the item shows once the wall
-    /// is broken and stays until Link takes it, whatever the flag does after.
+    /// sheds that gate and stands by its own: the item shows once the wall is
+    /// broken or that flag takes it away, and stays until Link takes it.
     #[test]
     fn a_walls_seat_sheds_the_gate_its_wall_stands_on() {
         let Some(romfs) = dev_dump() else { return };
@@ -610,6 +669,15 @@ mod tests {
         assert!(!gate.negated);
         assert_eq!(gate.flag, stands(seat(wall, 0)));
         assert!(lazy(lies));
+        let gd = GameData::load(&romfs).unwrap();
+        let program = broken(&[check], actor::WALL_CRACK.get(), wall, wall, &gd).unwrap();
+        let gone = Presence {
+            negated: false,
+            ..own
+        };
+        let known = by_name(&picked::known_flag(wall), Op::Bool);
+        let open = shows::or(known, shows::read(&gone, &gd).unwrap());
+        assert_eq!(program, Some(open));
     }
 
     /// The table some boulders already name is the string the seed writes.
