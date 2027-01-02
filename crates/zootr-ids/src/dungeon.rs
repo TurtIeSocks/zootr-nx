@@ -210,6 +210,21 @@ impl Dungeon {
     }
 }
 
+/// The dungeons with small keys: how many key modes a new game picks, and
+/// how many sets of copies the deal makes. [`crate::keys::DUNGEONS`] lists
+/// them in the order that numbers their copies.
+pub const KEYED: usize = {
+    let mut n = 0;
+    let mut i = 0;
+    while i < Dungeon::ALL.len() {
+        if Dungeon::ALL[i].keys() > 0 {
+            n += 1;
+        }
+        i += 1;
+    }
+    n
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

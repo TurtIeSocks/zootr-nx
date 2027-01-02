@@ -45,8 +45,8 @@ pub use archipelago::Archipelago;
 pub use choices::{
     Beans, Bombchus, BossEntrances, BossKeys, ChestSize, Dogs, DungeonEntrances, DungeonKeys,
     DungeonRewards, Enemies, EnemyOdds, FortressKeys, Frogs, HintClarity, HintDistribution,
-    IceTrapNames, IceTraps, KEYED, KeyMode, KeyRings, LinksPocket, Logic, MapsCompasses, SHOPS,
-    Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints,
+    IceTrapNames, IceTraps, KeyMode, KeyRings, LinksPocket, Logic, MapsCompasses, SHOPS, Scrubs,
+    ShopSlots, SilverRupees, StartingAge, StoneHints,
 };
 pub use difficulty::{Difficulty, Percent};
 pub(crate) use drops::{BREAKABLE_WEIGHTS, DROP_AMMO, ENEMY_WEIGHTS};

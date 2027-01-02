@@ -4,9 +4,12 @@ use zootr_content::ice_traps;
 use zootr_edits::inventory;
 use zootr_game::game::dev_dump;
 use zootr_game::known::{self, ItemName, item, ours};
-use zootr_ids::grid::{BOMB_BAGS, NUT_BAGS, STICK_BAGS, Section};
 use zootr_ids::settings::{KeyMode, Settings, every_shuffle};
-use zootr_ids::{ammo, bottles, progressive};
+use zootr_ids::{
+    ammo, bottles,
+    grid::Section,
+    progressive::{self, BOMB_BAGS, BOMBCHU_BAGS, NUT_BAGS, STICK_BAGS},
+};
 use zootr_live::sweep::gauntlet::{
     grid::{ICE_TRAP, ITEMS},
     settings,
@@ -62,7 +65,7 @@ fn upgrade(item: &ItemName) -> &'static str {
     let one_of = |bags: &[&ItemName]| bags.contains(&item);
     match () {
         _ if one_of(&STICK_BAGS) || one_of(&NUT_BAGS) => "stick-bag",
-        _ if one_of(&ammo::BOMBCHU_BAGS) => "bombchu-bag",
+        _ if one_of(&BOMBCHU_BAGS) => "bombchu-bag",
         _ if one_of(&BOMB_BAGS) || progressive::levels(item).contains(item::WALLET_MEDIUM) => {
             "capacity"
         }

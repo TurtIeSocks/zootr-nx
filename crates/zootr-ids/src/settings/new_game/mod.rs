@@ -3,6 +3,7 @@
 
 use super::choices::carried;
 use super::*;
+use crate::dungeon::KEYED;
 use crate::packs::Packs;
 use crate::world::Era;
 

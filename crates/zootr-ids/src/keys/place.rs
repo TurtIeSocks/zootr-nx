@@ -1,12 +1,11 @@
 //! What counts small keys: the dungeons with keys, and the Gerudo Fortress.
 
-use crate::dungeon::Dungeon;
+use crate::dungeon::{self, Dungeon};
 use crate::known::{AreaName, Name, area};
-use crate::settings::KEYED;
 
 /// Each dungeon with keys, in the order that numbers their copies
 /// ([`KeyPlace::number`]) and that Mixed rolls their modes in.
-pub const DUNGEONS: [Dungeon; KEYED] = [
+pub const DUNGEONS: [Dungeon; dungeon::KEYED] = [
     Dungeon::BottomOfTheWell,
     Dungeon::ForestTemple,
     Dungeon::FireTemple,

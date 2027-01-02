@@ -9,16 +9,15 @@ use anyhow::{Context, Result, bail, ensure};
 use oot_api::{Step, SubEventGetScarecrow};
 use serde::{Deserialize, Serialize};
 
-use crate::ammo::BOMBCHU_BAGS;
 use crate::buildings::{self, BUILDINGS};
 use crate::gamedata::got_flag;
 use crate::grid::{self, Held, Section};
-use crate::grid::{NUT_BAGS, STICK_BAGS};
 use crate::known::ours::name as ours;
 use crate::known::{FlagName, ItemName, flag, item};
 use crate::living::{self, SOULS};
 use crate::npcs::{Npc, hylians, kokiri};
 use crate::pouch::Pouch;
+use crate::progressive::{BOMBCHU_BAGS, NUT_BAGS, STICK_BAGS};
 use crate::saved::{self, MAX_HEARTS, RUPEES};
 use crate::savefile::Edit;
 use crate::settings::{Setting, Settings};

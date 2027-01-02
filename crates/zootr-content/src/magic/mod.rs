@@ -92,6 +92,7 @@ mod tests {
     use crate::gamedata::got_flag;
     use crate::known::item;
     use ounce_romfs::ModBuilder;
+    use zootr_ids::ammo;
 
     #[test]
     fn only_the_meter_items_raise_the_meter() {
@@ -172,7 +173,7 @@ mod tests {
             })
             .unwrap();
         rows.sort();
-        let mut want: Vec<_> = (crate::ammo::givers(false).iter())
+        let mut want: Vec<_> = (ammo::givers(false).iter())
             .filter(|g| ***g != *meter::METER)
             .map(|g| g.get().to_owned())
             .collect();
@@ -180,9 +181,9 @@ mod tests {
         assert_eq!(rows, want);
         // With magic apart, only the meter's own items raise it.
         assert!(
-            crate::ammo::givers(true)
+            ammo::givers(true)
                 .iter()
-                .all(|g| crate::ammo::givers(false).contains(g))
+                .all(|g| ammo::givers(false).contains(g))
         );
     }
 

@@ -4,7 +4,8 @@
 
 use serde_json::Value;
 
-use crate::settings::{BossKeys, DungeonKeys, Id, KEYED, KeyRings, Setting, Settings};
+use crate::dungeon::KEYED;
+use crate::settings::{BossKeys, DungeonKeys, Id, KeyRings, Setting, Settings};
 
 const KEYS_OWN_DUNGEON: &str = "keys-own-dungeon";
 const BOSS_KEYS_OWN_DUNGEON: &str = "boss-keys-own-dungeon";

@@ -18,6 +18,9 @@ mod place;
 pub use modes::KeyModes;
 pub use place::{DUNGEONS, KeyPlace, dungeon_in, dungeon_of};
 
+/// The key ring's icon, which the icon builder paints: the dump has none.
+pub const KEY_RING: &str = "Item_Rando_KeyRing";
+
 /// The small key a dungeon's chest gives, whichever dungeon it's in.
 pub const SMALL: &ItemName = item::DUNGEON_SMALL_KEY;
 /// The boss key a dungeon's chest gives, whichever dungeon it's in.

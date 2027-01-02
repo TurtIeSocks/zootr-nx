@@ -8,7 +8,7 @@ use zootr_hook::{AMMO_COPY, IF};
 use crate::checks::Swap;
 use crate::gamedata::Op;
 use crate::known::ours::name::{BOMBCHU_BAG_SMALL, MAGIC_METER as METER};
-use crate::known::{ItemName, item, ours};
+use crate::known::{ItemName, item};
 use crate::progressive::{self, Lines};
 use crate::settings::Bombchus;
 use crate::shows;
@@ -196,14 +196,6 @@ pub fn copies<'a>(drops: impl Iterator<Item = &'a ItemName>) -> Vec<ItemName> {
     copies.dedup();
     copies
 }
-
-/// Each Bombchu Bag, smallest first. The hook's refill reads a bag's size from
-/// the end of its name, as it does the game's bags.
-pub const BOMBCHU_BAGS: [&ItemName; 3] = [
-    ours::name::BOMBCHU_BAG_SMALL,
-    ours::name::BOMBCHU_BAG_MEDIUM,
-    ours::name::BOMBCHU_BAG_LARGE,
-];
 
 /// What Link owns before a holder gives Bombchus in a seed with
 /// `bombchus`: whatever caps them. Until then it gives what stands in

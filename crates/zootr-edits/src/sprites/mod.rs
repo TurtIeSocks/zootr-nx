@@ -10,8 +10,8 @@ use ounce_formats::{Texture, textures, textures_named};
 use ounce_romfs::Romfs;
 
 use crate::game;
-use crate::grid;
 use crate::inventory;
+use crate::keys;
 use crate::made::OURS;
 
 use crate::paths::{ICONS, UI_TEXTURES};
@@ -94,9 +94,9 @@ pub fn build(romfs: &Romfs, part: &Path) -> Result<()> {
         }
     }
     // The key ring is a model alone: its icon is painted from the key's.
-    if wanted.contains(grid::KEY_RING) {
+    if wanted.contains(keys::KEY_RING) {
         let icon = small_key.as_ref().and_then(ring::paint);
-        write(part, grid::KEY_RING, icon.as_ref())?;
+        write(part, keys::KEY_RING, icon.as_ref())?;
     }
     // Our own items' icons are painted, as the seed paints them.
     for made in OURS {

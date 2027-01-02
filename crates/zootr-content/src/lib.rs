@@ -18,7 +18,7 @@ use zootr_game::{
     world,
 };
 use zootr_ids::{
-    ammo, buildings, dungeon, english, living, npcs, packs, pouch, progressive, settings, starting,
+    buildings, dungeon, english, living, npcs, packs, pouch, progressive, settings, starting,
     steps, vocab,
 };
 use zootr_logic::{gates, holders, keys, shape};

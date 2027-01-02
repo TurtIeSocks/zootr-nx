@@ -25,7 +25,7 @@ use zootr_game::known::{ItemName, item};
 use zootr_game::placed::Placement;
 use zootr_game::warp::Side;
 use zootr_game::worded::Worded;
-use zootr_ids::grid::STICK_BAGS;
+use zootr_ids::progressive::STICK_BAGS;
 
 /// What lifts a silver rock, and a gold one.
 const GAUNTLETS: [&ItemName; 2] = [

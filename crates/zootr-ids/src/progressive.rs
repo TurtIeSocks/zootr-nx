@@ -11,6 +11,9 @@
 //! doesn't come with the first magic item have, and every seed with
 //! progressive items, so a progressive seed never gives the double before
 //! the meter.
+//!
+//! Each bag chain the grid's cells, the save editor and the pouch read is
+//! here too, beside the line it is.
 use crate::known::ours::name as ours;
 use crate::known::{ItemName, item};
 use crate::settings::{Bombchus, NewGame, Setting, Sizes, StandInRupee, UnusableAmmo};
@@ -121,6 +124,33 @@ pub const LINES: [&[Level]; 13] = {
     }
     out
 };
+
+/// Each bag of an upgrade, smallest first: what the grid's cell, the save
+/// and the pouch read. Each is its line's levels' drops, which the test
+/// below checks so the two can't drift.
+pub const STICK_BAGS: [&ItemName; 3] = [
+    item::STICK_BAG_SMALL,
+    item::STICK_BAG_MEDIUM,
+    item::STICK_BAG_LARGE,
+];
+pub const NUT_BAGS: [&ItemName; 3] = [
+    item::NUT_BAG_SMALL,
+    item::NUT_BAG_MEDIUM,
+    item::NUT_BAG_LARGE,
+];
+pub const BOMB_BAGS: [&ItemName; 3] = [
+    item::BOMB_BAG_SMALL,
+    item::BOMB_BAG_MEDIUM,
+    item::BOMB_BAG_LARGE,
+];
+
+/// Each Bombchu Bag, smallest first. The hook's refill reads a bag's size
+/// from the end of its name, as it does the game's bags.
+pub const BOMBCHU_BAGS: [&ItemName; 3] = [
+    ours::BOMBCHU_BAG_SMALL,
+    ours::BOMBCHU_BAG_MEDIUM,
+    ours::BOMBCHU_BAG_LARGE,
+];
 
 /// An upgrade line: what every surface calls it, and its levels.
 #[derive(Debug, PartialEq)]
@@ -391,6 +421,23 @@ pub fn levels(item: &ItemName) -> Vec<ItemName> {
 mod tests {
     use super::*;
     use crate::settings::Words;
+
+    /// The chains the grid, the save and the pouch read are the levels of the
+    /// line each bag belongs to, in order.
+    #[test]
+    fn each_bag_chain_is_its_line() {
+        let drops = |bags: &[&ItemName; 3]| {
+            named(bags[0])
+                .unwrap()
+                .levels
+                .iter()
+                .map(|&(drop, _)| drop)
+                .collect::<Vec<_>>()
+        };
+        for bags in [&STICK_BAGS, &NUT_BAGS, &BOMB_BAGS, &BOMBCHU_BAGS] {
+            assert_eq!(bags.to_vec(), drops(bags), "{}", bags[0]);
+        }
+    }
 
     #[test]
     fn a_climbed_level_is_named_by_its_line() {
