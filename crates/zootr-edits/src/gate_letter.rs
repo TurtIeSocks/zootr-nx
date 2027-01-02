@@ -103,8 +103,8 @@ pub fn flows(rewrites: &mut Rewrites) -> Result<()> {
     })
 }
 
-/// The gate's shutters, every seed, and with the letter preset the market's
-/// graphs too.
+/// The gate's shutters, in any randomized seed, and with the letter preset the
+/// market's graphs too.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, on: &Words) -> Result<()> {
     shutters(romfs, builder, on)?;
     if decides(on) {
