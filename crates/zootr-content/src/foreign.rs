@@ -507,7 +507,8 @@ mod tests {
     use crate::copies::POUCH_TEXT;
     use crate::dungeon::Dungeon;
     use crate::game::dev_dump;
-    use crate::held::fixture::turns;
+    use crate::held;
+    use crate::held::fixture::{held_up, turns};
     use crate::key_tints;
     use crate::known::{field, item};
     use crate::names::name_label;
@@ -516,6 +517,7 @@ mod tests {
     use crate::starter_bags;
     use ounce_formats::{Msbt, Part};
     use roead::sarc::Sarc;
+    use zootr_ids::grid::BOTH_OCARINAS;
 
     fn hookshot_for(player: &str) -> Foreign {
         Foreign {
@@ -701,6 +703,35 @@ mod tests {
                 && names.contains(&format!("{}_Animation", *item::NUT_BAG_SMALL)),
             "{anim}: {names}"
         );
+    }
+
+    /// The game leaves the ocarinas out of Link's hands, and the seed binds
+    /// them ([`crate::held::bind`]): a trap disguised as one is held up and
+    /// turns as the real one does.
+    #[test]
+    fn a_copy_of_an_ocarina_is_held_up_and_turns() {
+        let Some(romfs) = dev_dump() else { return };
+        for (ocarina, actor) in BOTH_OCARINAS.into_iter().zip(ice_traps::DISGUISED.iter()) {
+            let trap = Foreign {
+                actor: ItemName::of(actor),
+                shows: *ocarina,
+                model: None,
+                owner: Owner::Trap {
+                    label: name_label(&romfs, ocarina).unwrap().unwrap(),
+                    trick: ice_traps::Trick::PLAIN,
+                },
+            };
+            let dir = scratch::dir("zootr-foreign-ocarina-get");
+            let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+            let mut tables = Tables::load(&romfs).unwrap();
+            held::bind(&romfs, &mut builder, &mut tables).unwrap();
+            let modes = KeyModes::default();
+            write(&romfs, &mut builder, &mut tables, &[trap], &modes).unwrap();
+            let read = |rel: &str| builder.read(rel).ok();
+            let copy = builder.pack(actor).unwrap();
+            assert!(held_up(&read, &tables.actor, &copy), "{ocarina} isn't held");
+            assert!(turns(&read, &copy), "{ocarina} doesn't turn");
+        }
     }
 
     #[test]
