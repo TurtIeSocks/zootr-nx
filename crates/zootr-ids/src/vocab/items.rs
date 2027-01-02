@@ -288,6 +288,7 @@ words! {
         TailpasaranSoul = "tailpasaran-soul": both ours::SOUL_TAILPASARAN;
         BabyDodongoSoul = "baby-dodongo-soul": both ours::SOUL_BABY_DODONGO;
         ParasiticTentacleSoul = "parasitic-tentacle-soul": both ours::SOUL_PARASITIC_TENTACLE;
+        GohmaEggSoul = "gohma-egg-soul": both ours::SOUL_GOHMA_EGG;
         StalfosSoul = "stalfos-soul": both ours::SOUL_STALFOS;
         WolfosSoul = "wolfos-soul": both ours::SOUL_WOLFOS;
         LizalfosSoul = "lizalfos-soul": both ours::SOUL_LIZALFOS;

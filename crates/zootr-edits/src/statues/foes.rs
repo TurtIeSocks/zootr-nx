@@ -57,9 +57,10 @@ pub(super) const FLYING: [&ActorName; 21] = [
     actor::ENEMY_BARI,
 ];
 
-/// Who clings to a wall or floats on or in water, in plain sight: a statue
-/// with a body would fall or sink too (live, 2026-12-26).
-pub(super) const HANGING: [&ActorName; 5] = [
+/// Who clings to a wall or the ceiling, or floats on or in water, in plain
+/// sight: a statue with a body would fall or sink too (live, 2026-12-26).
+pub(super) const HANGING: [&ActorName; 6] = [
+    actor::ENEMY_GOHMA_EGG,
     actor::ENEMY_SKULLWALLTULA,
     actor::ENEMY_SKULLTULA_GOLD,
     actor::ENEMY_TEKTITE_BLUE,
@@ -157,7 +158,7 @@ mod tests {
     use crate::settings::Words;
 
     /// The enemies a map places that no enemy's soul wakes.
-    const NO_SOUL: [&ActorName; 44] = [
+    const NO_SOUL: [&ActorName; 43] = [
         // Bosses, and what they bring.
         actor::ENEMY_DUNGEON_BOSS_BARINADE,
         actor::ENEMY_DUNGEON_BOSS_BONGO_BONGO,
@@ -174,7 +175,6 @@ mod tests {
         actor::ENEMY_DUNGEON_BOSS_PHANTOM_GANON,
         actor::ENEMY_DUNGEON_BOSS_TWINROVA,
         actor::ENEMY_DUNGEON_BOSS_VOLVAGIA,
-        actor::ENEMY_GOHMA_EGG,
         actor::ENEMY_KOTAKE_KOUME_BATTLE_MANAGER,
         // A person's soul has them.
         actor::ENEMY_SCRUB_BUSINESS,

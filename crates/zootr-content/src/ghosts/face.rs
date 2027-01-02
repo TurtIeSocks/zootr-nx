@@ -60,7 +60,7 @@ const ELSEWHERE: [(&ActorName, &Name); 2] = [
 ];
 
 /// Who has no head to cut, or is all head, and shows whole.
-const HEADLESS: [&ActorName; 15] = [
+const HEADLESS: [&ActorName; 16] = [
     actor::ENEMY_FREEZARD,
     actor::ENEMY_AMOS,
     actor::ENEMY_WALLMASTER,
@@ -76,6 +76,7 @@ const HEADLESS: [&ActorName; 15] = [
     actor::ENEMY_SPIKE,
     actor::ENEMY_SHELL_BLADE,
     actor::ENEMY_TENTACLE_RED,
+    actor::ENEMY_GOHMA_EGG,
 ];
 
 /// A frog's model rests upright, its nose to the sky: a quarter turn puts

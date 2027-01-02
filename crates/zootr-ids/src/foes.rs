@@ -25,7 +25,7 @@ pub struct Foe {
 }
 
 /// Every enemy with a soul, in the order the tracker lists them.
-pub const FOES: [Foe; 46] = [
+pub const FOES: [Foe; 47] = [
     Foe {
         soul: Soul {
             item: Item::KeeseSoul,
@@ -315,6 +315,20 @@ pub const FOES: [Foe; 46] = [
             actor::ENEMY_TENTACLE_GREEN,
             actor::ENEMY_TENTACLE_BLUE,
         ],
+    },
+    // The Deku Tree's Larva Room. The larva is the egg's, and no map places
+    // one.
+    Foe {
+        soul: Soul {
+            item: Item::GohmaEggSoul,
+            actor: name::SOUL_GOHMA_EGG,
+            shown: actor::ENEMY_GOHMA_EGG,
+            english: "Gohma Egg's Soul",
+            wakes: "the Gohma eggs",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulGohmaEgg,
+        },
+        kinds: &[actor::ENEMY_GOHMA_EGG],
     },
     Foe {
         soul: Soul {
