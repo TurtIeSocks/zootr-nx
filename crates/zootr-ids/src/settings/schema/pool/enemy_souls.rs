@@ -18,7 +18,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
             Setting::EnemySoulsSmall,
             ENEMY_SOULS_PLACE,
             "Enemy Souls: Small Enemies",
-            "The Keese, Guays, Skulltulas, Skullwalltulas, Gold Skulltulas, Tektites, Deku Babas, Deku Scrubs that fight, Leevers, Octoroks, Shaboms, Bubbles, Stalchildren, Poes, Spikes, Shell Blades, Stingers, Biri, Bari, Tailpasarans, Baby Dodongos and Parasitic Tentacles. They're small in a fight, not in the seed: Skulltulas and Keese hold back the most checks of any enemy",
+            "The Keese, Guays, Skulltulas, Skullwalltulas, Gold Skulltulas, Tektites, Deku Babas, Deku Scrubs that fight, Leevers, Octoroks, Shaboms, Bubbles, Stalchildren, Poes, Spikes, Shell Blades, Stingers, Biri, Bari, Tailpasarans, Baby Dodongos, Parasitic Tentacles and the Deku Tree's Gohma eggs. They're small in a fight, not in the seed: Skulltulas and Keese hold back the most checks of any enemy",
         ),
         schema::toggle(
             Setting::EnemySoulsTough,

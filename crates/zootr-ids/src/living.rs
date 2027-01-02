@@ -88,8 +88,9 @@ pub(crate) static ALL: [Soul; COUNT] = SOULS;
 /// The souls no rule asks for under any Archipelago option, in the order of
 /// [`by_turn`]: Link starts with the first of them when a world's pool is
 /// short. The export checks it against its rules.
-pub const IDLE: [Item; 45] = [
+pub const IDLE: [Item; 46] = [
     Item::StalchildSoul,
+    Item::GohmaEggSoul,
     Item::SwordTeacherSoul,
     Item::RupeeSingerSoul,
     Item::ShieldFanSoul,

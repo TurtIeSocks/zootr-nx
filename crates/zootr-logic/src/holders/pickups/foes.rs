@@ -30,8 +30,8 @@ pub const MINI_BOSSES: Kind = Kind {
 
 /// The small ones, less the Gold Skulltulas (checks of their own), the Deku
 /// Tree's scrubs, whose puzzle pays for them, the piles of leaves some
-/// scrubs hide in, and the Big Poes, whose drop is the soul the Poe collector
-/// buys.
+/// scrubs hide in, the Big Poes, whose drop is the soul the Poe collector
+/// buys, and the Gohma eggs, whose larva is what Link beats.
 pub const SMALL: Kind = Kind {
     actors: &[
         actor::ENEMY_BABY_DODONGO,
@@ -245,8 +245,9 @@ mod tests {
 
     #[test]
     fn a_group_is_its_souls_enemies_less_the_ones_left_out() {
-        const OUT: [&ActorName; 13] = [
+        const OUT: [&ActorName; 14] = [
             actor::ENEMY_DEAD_HAND_HAND,
+            actor::ENEMY_GOHMA_EGG,
             actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF,
             actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF_02,
             actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF_03,

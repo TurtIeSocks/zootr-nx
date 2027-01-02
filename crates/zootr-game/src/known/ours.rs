@@ -173,6 +173,7 @@ ours! {
     SOUL_TAILPASARAN = "Item_Rando_SoulTailpasaran",
     SOUL_BABY_DODONGO = "Item_Rando_SoulBabyDodongo",
     SOUL_PARASITIC_TENTACLE = "Item_Rando_SoulParasiticTentacle",
+    SOUL_GOHMA_EGG = "Item_Rando_SoulGohmaEgg",
     SOUL_STALFOS = "Item_Rando_SoulStalfos",
     SOUL_WOLFOS = "Item_Rando_SoulWolfos",
     SOUL_LIZALFOS = "Item_Rando_SoulLizalfos",
