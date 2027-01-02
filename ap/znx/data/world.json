@@ -7712,6 +7712,7 @@
    "item:giants-knife": {"counted":true,"rules":[false]},
    "item:giants-wallet": {"counted":false,"rules":[{"count":1,"items":["Giant's Wallet"]}]},
    "item:gibdo-soul": {"counted":true,"rules":[{"count":1,"items":["Gibdo's Soul"]}]},
+   "item:gohma-egg-soul": {"counted":true,"rules":[{"count":1,"items":["Gohma Egg's Soul"]}]},
    "item:gohma-soul": {"counted":true,"rules":[{"count":1,"items":["Gohma's Soul"]}]},
    "item:gold-skulltula-soul": {"counted":true,"rules":[{"count":1,"items":["Gold Skulltula's Soul"]}]},
    "item:gold-skulltula-token": {
