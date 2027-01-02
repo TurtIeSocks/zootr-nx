@@ -317,23 +317,32 @@ pub fn no_hold(rewrites: &mut Rewrites, junk: &[ItemName]) -> Result<()> {
             [NAME, FIRST_BAG, ADD, POPUP, HEAL, LEAVE].map(|what| Model::first(flow, what));
         let cures = Model::first(flow, CURES)?;
 
+        let leave = leave?;
         let reason = [(field::DEATH_REASON, Value::Int(vec![TAKEN]))];
-        let leave = leave?.push(flow, reason, None)?;
-        let heal = heal?.push(flow, [], Some(leave))?;
-        let cures = cures.ask(flow, [], heal, leave)?;
+        let loose = leave.push(flow, reason, None)?;
+        let heal = heal?.push(flow, [], Some(loose))?;
+        let cures = cures.ask(flow, [], heal, loose)?;
+        // A piece and a token see the get's own reason, and no other, as
+        // being taken: only then are they, or a token's Skulltula, gone for
+        // good.
+        let got = leave.push(flow, [], None)?;
         let gauge = *(flows::calls(flow, CHECK_HEART).first()).context("no get heals")?;
-        let gauge = flow.copy(gauge, Some(leave));
+        let gauge = flow.copy(gauge, Some(got));
         let (bag, add, count) = (bag?, add?, count?);
         let mut take = |then| {
             let count = count.push(flow, [], Some(then))?;
             let add = add.push(flow, [], Some(count))?;
             bag.push(flow, [], Some(add))
         };
-        let (take, take_heart) = (take(cures)?, take(gauge)?);
+        let (take, take_heart, take_token) = (take(cures)?, take(gauge)?, take(got)?);
 
-        let junk = junk.iter().map(|item| match collected::is_heart(item) {
-            true => (item.get(), take_heart),
-            false => (item.get(), take),
+        let junk = junk.iter().map(|item| {
+            let takes = match item {
+                heart if collected::is_heart(heart) => take_heart,
+                token if collected::counts(token) => take_token,
+                _ => take,
+            };
+            (item.get(), takes)
         });
         let first = (models.is_string).match_string(flow, NAMED, junk, get)?;
         // Named a frame late, as in a window ([`skip_both`]).
@@ -383,6 +392,9 @@ fn each_window(rewrites: &mut Rewrites, names: &[ItemName], skip: Skip) -> Resul
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::ainb::File;
+    use ounce_romfs::ActorPack;
+
     use super::*;
     use crate::flows::string;
     use crate::game::dev_dump;
@@ -422,15 +434,15 @@ mod tests {
     /// What [`taken`] says for a call of the heart check.
     const GAUGE: &str = "gauge";
 
-    /// What the pickup's get runs for `item`, up to the vanilla get's start
-    /// (`None`) or its own end.
+    /// What the pickup's get runs for `item`, and the reason it leaves with,
+    /// up to the vanilla get's start (`None`) or its own end.
     fn taken(
         flow: &Flowchart,
         get: u16,
         item: &ItemName,
         cures: bool,
-    ) -> Option<Vec<&'static str>> {
-        let mut out = vec![];
+    ) -> Option<(Vec<&'static str>, i32)> {
+        let (mut out, mut reason) = (vec![], None);
         let mut at = Some(flow.start(PICKUP).unwrap());
         while let Some(e) = at.filter(|&e| e != get) {
             let is = |what| flows::running(flow, what).contains(&e);
@@ -438,6 +450,9 @@ mod tests {
                 EventKind::Action { next, .. } => {
                     let runs = [NAME, FIRST_BAG, ADD, POPUP, HEAL, LEAVE];
                     out.extend(runs.into_iter().filter(|&w| is(w)).map(|w| w.1.get()));
+                    if let Some(Value::Int(n)) = flows::held_at(flow, e, field::DEATH_REASON) {
+                        reason = Some(n[0]);
+                    }
                     *next
                 }
                 EventKind::SubFlow {
@@ -456,7 +471,7 @@ mod tests {
                 other => panic!("unexpected event {other:?}"),
             };
         }
-        at.is_none().then_some(out)
+        at.is_none().then(|| (out, reason.unwrap()))
     }
 
     #[test]
@@ -472,11 +487,10 @@ mod tests {
         };
         for junk in fake_junk() {
             let took = |cures| taken(&flow, get, &junk, cures).unwrap();
-            assert_eq!(took(false), runs(&[NAME, FIRST_BAG, ADD, POPUP, LEAVE]));
-            assert_eq!(
-                took(true),
-                runs(&[NAME, FIRST_BAG, ADD, POPUP, HEAL, LEAVE])
-            );
+            let adds = runs(&[NAME, FIRST_BAG, ADD, POPUP, LEAVE]);
+            assert_eq!(took(false), (adds, TAKEN));
+            let heals = runs(&[NAME, FIRST_BAG, ADD, POPUP, HEAL, LEAVE]);
+            assert_eq!(took(true), (heals, TAKEN));
         }
         assert_eq!(taken(&flow, get, item::HOOKSHOT, false), None);
     }
@@ -490,11 +504,52 @@ mod tests {
         let [piece, token] = [item::OBJ_HEART_PIECE, item::OBJ_TOKEN_GOLD];
         no_hold(&mut rewrites, &[*piece, *token]).unwrap();
         let flow = rewrites.flow(PICKUP).unwrap();
-        let took = |item| taken(&flow, get, item, false).unwrap();
+        let took = |item| taken(&flow, get, item, false).unwrap().0;
         let [name, bag, add, count, leave] =
             [NAME, FIRST_BAG, ADD, POPUP, LEAVE].map(|what| flows::said(what).1);
         assert_eq!(took(piece), [name, bag, add, count, GAUGE, leave]);
         assert_eq!(took(token), [name, bag, add, count, leave]);
+    }
+
+    /// The kind of node that picks a child by a number.
+    const ASKS_NUMBER: u16 = 1;
+
+    /// The reasons for leaving that `item`'s own graph acts on.
+    fn heeds(romfs: &Romfs, item: &ItemName) -> Vec<u32> {
+        let pack = ActorPack::load(romfs, item).unwrap();
+        let graph = (pack.files().into_iter())
+            .find(|f| f.ends_with(".root.ainb") && !f.ends_with(".event.root.ainb"))
+            .unwrap();
+        let graph = File::parse(pack.raw(&graph).unwrap()).unwrap();
+        let asks = graph.find_kind(ASKS_NUMBER).unwrap();
+        // Its last child is for any other reason.
+        let mut cases = graph.child_extras(asks).unwrap();
+        cases.pop();
+        cases.into_iter().map(|case| case[1]).collect()
+    }
+
+    #[test]
+    fn a_piece_and_a_token_leave_for_the_reason_that_keeps_them_gone() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut rewrites = Rewrites::new(&romfs);
+        let get = flows::timeline(&romfs, PICKUP).unwrap();
+        let get = get.start(PICKUP).unwrap();
+        let keep = [
+            item::OBJ_HEART_PIECE,
+            item::OBJ_GERUDO_VALLEY_HEART_PIECE,
+            item::OBJ_HEART_PIECE_DIGGING_HOLE,
+            item::OBJ_TOKEN_GOLD,
+        ];
+        no_hold(&mut rewrites, &keep.map(|item| *item)).unwrap();
+        let flow = rewrites.flow(PICKUP).unwrap();
+        for item in keep {
+            let (_, reason) = taken(&flow, get, item, false).unwrap();
+            let heeds = heeds(&romfs, item);
+            assert!(
+                heeds.contains(&(reason as u32)),
+                "{item}: {reason} of {heeds:?}"
+            );
+        }
     }
 
     #[test]
