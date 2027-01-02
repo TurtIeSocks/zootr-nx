@@ -290,6 +290,12 @@ pub fn give_all(
         }
     }
     pedestal::swords(rewrites, rules)?;
+    if GIFTS
+        .iter()
+        .any(|g| g.is_pedestal() && item_at(drops, g.hash(), g.item) == g.item)
+    {
+        pedestal::shown(rewrites, flows)?;
+    }
     if on.has(Setting::NpcGifts) {
         rules::paid_late(rewrites)?;
     }

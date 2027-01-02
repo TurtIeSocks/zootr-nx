@@ -124,7 +124,7 @@ pub fn played_set(name: &str) -> String {
 /// Whether one of the skips above handles `name` by itself, which the cut of
 /// the other story scenes leaves alone.
 pub(crate) fn owned(name: &str) -> bool {
-    let groups: [&[&FlowName]; 12] = [
+    let groups: [&[&FlowName]; 13] = [
         &INTRO,
         &SARIA,
         &OWL,
@@ -137,6 +137,7 @@ pub(crate) fn owned(name: &str) -> bool {
         &GREAT_DEKU,
         &ERUPTIONS,
         &[SARIA_WAVE, SARIA_GIFT, FIELD_ARRIVAL],
+        &[SWORD_DRAW],
     ];
     among(name, &groups)
 }
@@ -266,7 +267,11 @@ pub fn skip<'a>(
     // is skipped whatever it changes: its graph only guards it.
     let named = |c: &Cutscene| among(&c.name, &[&INTRO, &SARIA, &OWL, &POSED, &ERUPTIONS]);
     let at_end = |c: &Cutscene| {
-        (c.graph && !named(c)) || among(&c.name, &[&FLAG_AT_END, &ZELDA, &DEKU_DEATH, &IMPA])
+        (c.graph && !named(c))
+            || among(
+                &c.name,
+                &[&FLAG_AT_END, &ZELDA, &DEKU_DEATH, &IMPA, &[SWORD_DRAW]],
+            )
     };
     let swapped = |c: &Cutscene| at_end(c) || c.name == FIELD_ARRIVAL;
     let names: BTreeSet<&str> = picked

@@ -54,6 +54,11 @@ pub static GET_LINES: LazyLock<[String; 2]> = LazyLock::new(|| {
 });
 const TALK: &EntryName = entry::EVENT_TALK;
 const MESSAGE: &Name = field::MESSAGE_ID;
+/// Names what the get window's lines speak of, with no grant.
+const NAMED: (&ActorName, &EntryName) = (
+    actor::POUCH_SYSTEM_ACTOR,
+    entry::EVENT_TRIGGER_SET_FOR_GET_WINDOW,
+);
 /// The wait [`POUCH`] runs, which [`frame`] copies.
 pub(crate) const WAIT: (&ActorName, &EntryName) = (actor::GAME_SYSTEM_ACTOR, entry::EVENT_WAIT);
 
@@ -98,12 +103,26 @@ impl<'a> Models<'a> {
     /// Grant `item`, a name or an argument, then show the get window and
     /// the counter, then go on to `next`. Returns the grant.
     pub fn push(&self, flow: &mut Flowchart, item: Value, next: Option<u16>) -> Result<u16> {
-        let mut first = Some(self.counter.push(flow, item.clone(), next)?);
+        let counter = self.counter.push(flow, item.clone(), next)?;
+        let lines = self.lines(flow, Some(counter))?;
+        self.grant(flow, item, lines)
+    }
+
+    /// Show `item`'s get window alone, for one already granted, then go on to
+    /// `next`. Returns its first event.
+    pub fn show(&self, flow: &mut Flowchart, item: Value, next: Option<u16>) -> Result<u16> {
+        let lines = self.lines(flow, next)?;
+        Model::first(self.pouch, NAMED)?.push(flow, [(ACTOR, item)], lines)
+    }
+
+    /// The get window's [`GET_LINES`], then `next`. Returns the first.
+    fn lines(&self, flow: &mut Flowchart, next: Option<u16>) -> Result<Option<u16>> {
+        let mut first = next;
         for id in GET_LINES.iter().rev() {
             let (actor, params) = told(self.pouch, id)?;
             first = Some(flow.act(actor, TALK, params.clone(), first));
         }
-        self.grant(flow, item, first)
+        Ok(first)
     }
 
     /// [`Self::push`] with no words: the counter alone says what it adds to.

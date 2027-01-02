@@ -282,6 +282,12 @@ pub(super) fn sword_flags() -> [String; 2] {
     ]
 }
 
+/// The Master Sword's first pull as child: the scene that raises the sword and
+/// opens its get window. Nothing reads its played flag and the pull goes on
+/// without it, so it's swapped for the flag where it played. The gifts show
+/// the window as Link wakes instead (`gifts::pedestal`).
+pub(super) const SWORD_DRAW: &FlowName = scene::TIME_TEMPLE_0030;
+
 /// Death Mountain erupting on the way up the trail, the child's scene then
 /// the adult's two. The map starts each and listens to it for when to drop
 /// its first rock, so none is cut. Their flags and [`ROCKS`] all set at a
