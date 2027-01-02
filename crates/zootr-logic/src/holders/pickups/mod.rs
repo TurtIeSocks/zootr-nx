@@ -153,9 +153,9 @@ pub const GRASS: Kind = Kind {
     named: None,
 };
 
-/// The tall grass shrubs: a bigger model of the same plant, two behind
-/// Kokiri Forest's shop and the rest at the lake, Zora's River and Hyrule
-/// Field. They cut and lift as the plain ones do.
+/// The tall grass shrubs: a bigger model of the same plant, behind Kokiri
+/// Forest's shop, at Zora's River and on Lake Hylia's island. They cut and
+/// lift as the plain ones do.
 pub const TALL_GRASS: Kind = Kind {
     actors: breakables::TALL_GRASS,
     item: None,
@@ -166,7 +166,7 @@ pub const TALL_GRASS: Kind = Kind {
 };
 
 /// The grass the game places in Hyrule Field, of its Kokiri plants, at the
-/// grotto entrances there. Its own table drops nothing, so each keeps the
+/// Storms grotto's entrance there. Its own table drops nothing, so each keeps the
 /// heart its placement names.
 pub const FIELD_GRASS: Kind = Kind {
     actors: breakables::FIELD_GRASS,
