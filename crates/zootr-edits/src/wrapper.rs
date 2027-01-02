@@ -77,7 +77,7 @@ fn role(f: &Flowchart, e: u16) -> Role {
 }
 
 /// Whether `who`'s `act` only matters behind a fade.
-fn covers(who: &str, act: &str) -> bool {
+pub(crate) fn covers(who: &str, act: &str) -> bool {
     act == entry::EVENT_WAIT
         || act.starts_with(PLAYER_WARP)
         || who == actor::EVENT_CAMERA
