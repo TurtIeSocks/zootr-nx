@@ -17,6 +17,7 @@ mod persist;
 pub mod report;
 mod reuse;
 pub mod script;
+pub mod state;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -27,11 +28,12 @@ use serde_json::json;
 
 use self::cast::Cast;
 use self::dealt::dealt;
-use self::effects::{Checks, Reads};
+use self::effects::{Checks, Got, Reads};
 use self::grid::{Cell, HOLDERS, ITEMS, Run};
 use self::hang::{Hang, Limits, Watched};
 use self::loads::Load;
 use self::report::{Outcome, row};
+use self::state::State;
 use super::judge::Judge;
 use super::night::{self, Known, Live, Night, Round};
 use super::plan::Planned;
@@ -42,6 +44,7 @@ use super::verdict::Verdict;
 use crate::dev::{self, Place};
 use crate::play::Input;
 use zootr_edits::narrowing;
+use zootr_game::known::ItemName;
 use zootr_game::names::slug;
 use zootr_ids::settings::{
     Bombchus, DungeonKeys, IceTraps, KeyMode, KeyRings, Setting, Settings, SilverMode,
@@ -66,6 +69,8 @@ pub struct Gauntlet {
     pub named: Vec<String>,
     /// Only these checks, by name, in place of the holder kinds.
     pub checks: Vec<String>,
+    /// Link's state in every round, `None` for the one its seed gives.
+    pub state: Option<State>,
     /// Tour only the places whose `MAP/SPOT` holds one of these, all with
     /// none.
     pub places: Vec<String>,
@@ -166,6 +171,8 @@ pub fn settings() -> Result<Settings> {
 struct Laid {
     /// The round and its seed.
     at: (usize, u64),
+    /// What Link has in it.
+    state: State,
     planned: Vec<Planned>,
     /// Its folder of shots.
     shots: PathBuf,
@@ -358,8 +365,11 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             append(&self.results(), &row)?;
         }
         let extras = dealt(self.romfs, placed)?;
+        let state = g.state.unwrap_or_else(|| State::of(seed));
+        let settings = &state.settings(settings);
         eprintln!(
-            "round {r}: seed {seed}, {} cells, {} refused",
+            "round {r}: seed {seed}, Link {}, {} cells, {} refused",
+            state.name(),
             placed.len(),
             refused.len()
         );
@@ -376,6 +386,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         Ok(Some(Laid {
             ticks,
             at: (r, seed),
+            state,
             planned,
             shots,
             known: self.known(),
@@ -413,8 +424,13 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             ticks: Some(&laid.ticks),
             spent: false,
         };
+        // Said, not failed: the cell is worth a try all the same.
+        let state = match self.ready(live, laid.state) {
+            Ok(()) => laid.state.name(),
+            Err(e) => format!("not {}: {e:#}", laid.state.name()),
+        };
         let tag = json!({
-            "gauntlet": row::CELL, "cell": name, "again": again,
+            "gauntlet": row::CELL, "cell": name, "again": again, "state": state,
             "holder_kind": HOLDERS[c.holder_kind].name, "item_kind": ITEMS[c.item_kind].name,
         });
         let mut first = night::at_known(spot, &laid.known);
@@ -422,15 +438,28 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             first = first.by_sword();
         }
         let checks = &effects[c.item_kind];
-        let effects = (checks, checks.before(&live.dev, self.gd));
+        let effects = (checks, checks.read(&live.dev, self.gd));
         // A second try's frames stand beside the first's.
         let tried = if again {
             format!("{name} (again)")
         } else {
             name.clone()
         };
-        let verdict = self.spot(&live.dev, &at, &first, &tried, &tag)?;
-        let outcome = self.after_cell(g, live, (&verdict, effects), (c, &name), &laid.shots)?;
+        let other = laid.state.aged(&mut first, spot.child);
+        let mut verdict = self.spot(&live.dev, &at, &first, &tried, &tag)?;
+        if let Some(other) = other
+            && night::unused(&verdict)
+        {
+            first.child = Some(other);
+            let name = format!("{tried} (at the other age)");
+            verdict = self.spot(&live.dev, &at, &first, &name, &tag)?;
+        }
+        let got = Got {
+            item: &ItemName::of(&spot.spot.item),
+            full: laid.state == State::Full,
+        };
+        let outcome =
+            self.after_cell(g, live, (&verdict, effects, got), (c, &name), &laid.shots)?;
         match outcome {
             Outcome::Pass => self.reused(live, &at, (c, &tried), &first),
             _ => Ok(outcome),
@@ -445,15 +474,16 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         &mut self,
         g: &Gauntlet,
         live: &mut Live,
-        (verdict, (checks, before)): (&Verdict, (&Checks, Result<Reads>)),
+        (verdict, (checks, before), got): (&Verdict, (&Checks, Result<Reads>), Got),
         (c, name): (&Cell, &str),
         shots: &Path,
     ) -> Result<Outcome> {
         let trap = ITEMS[c.item_kind].name == grid::ICE_TRAP;
         let mut outcome = report::outcome(verdict, trap);
         let missed = match verdict {
+            // What stood in for the item has none of its effects.
             Verdict::Pass => before
-                .and_then(|was| Ok(checks.missed(&was, &checks.read(&live.dev, self.gd)?)))
+                .and_then(|was| Ok(checks.missed(got, &was, &checks.read(&live.dev, self.gd)?)))
                 .unwrap_or_else(|e| vec![effects::unread(&e)]),
             _ => vec![],
         };
@@ -800,6 +830,7 @@ mod tests {
             items: vec![],
             named: vec![],
             checks: vec![],
+            state: None,
             places: vec![],
             fail_fast: false,
             quick: false,

@@ -229,13 +229,14 @@ fn read(rows: &str) -> Read {
                 let spot = &row["spot"];
                 let check = (spot["custom"].as_str().or(spot["chest_name"].as_str()))
                     .map(|c| format!("{c}, {}", spot["hash"].as_str().unwrap_or_default()));
+                let state = row["state"].as_str().map(|s| format!("Link {s}"));
                 let kept = (["shots", "notes"].iter())
                     .filter_map(|list| row["swept"][list].as_array())
                     .flatten()
                     .filter_map(|s| s.as_str().map(str::to_owned));
                 let mut seen = Seen {
                     outcome: swept(&row),
-                    evidence: check.into_iter().chain(kept).collect(),
+                    evidence: check.into_iter().chain(state).chain(kept).collect(),
                 };
                 // The first try's frames stay beside the second's.
                 if row["again"] == true

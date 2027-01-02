@@ -54,7 +54,7 @@ const CONTAINERS: usize = 17;
 const ADULT_SWORD: &ItemName = item::WEAPON_SWORD_MASTER;
 /// The dev switches held at each start: hearts and magic never run out.
 /// Ammo and rupees stay real, so a pickup still shows in their counts.
-const SWITCHES: dev::Switches = dev::Switches {
+pub(super) const SWITCHES: dev::Switches = dev::Switches {
     health: true,
     magic: true,
     resources: false,
@@ -585,6 +585,16 @@ pub(super) fn stuck(verdict: &Verdict) -> bool {
     matches!(verdict, Verdict::SetupFailed(why) if stuck(why))
 }
 
+/// Whether a try came to nothing where the other age may do better: its
+/// room can want an item only he uses, or an enemy only he beats.
+pub(super) fn unused(verdict: &Verdict) -> bool {
+    let unused = matches!(
+        verdict,
+        Verdict::Nothing | Verdict::SetupFailed(_) | Verdict::DiedNoLatch(_)
+    );
+    unused && !stuck(verdict)
+}
+
 /// The round a spot is swept in, for its row.
 #[derive(Clone, Copy)]
 pub(super) struct Round<'a> {
@@ -610,9 +620,8 @@ fn other_age(
     verdict: &Verdict,
     child: impl FnOnce() -> Option<bool>,
 ) -> Option<Planned> {
-    let tried = matches!(verdict, Verdict::Nothing | Verdict::SetupFailed(_)) && !stuck(verdict);
     let ageless = (p.trigger.map()).is_some_and(|m| zootr_game::placed::era(m).is_none());
-    if !(tried && p.child.is_none() && ageless) {
+    if !(unused(verdict) && p.child.is_none() && ageless) {
         return None;
     }
     Some(Planned {

@@ -11,7 +11,7 @@ use serde::Serialize;
 use super::grid::{Effect, ITEMS, ItemKind};
 use crate::dev::Dev;
 use crate::live;
-use crate::sweep::watch::{Watch, counter, now, pouch_table};
+use crate::sweep::watch::{Watch, counter, flagless, now, pouch_table};
 use zootr_game::gamedata;
 use zootr_game::gamedata::{GameData, got_flag};
 use zootr_game::known::ItemName;
@@ -30,8 +30,15 @@ struct EffectRead {
 pub struct Checks {
     effects: Vec<EffectRead>,
     pouch: Pouch,
-    /// The item's own flags, which its spot takes away before the get.
-    taken: Vec<u32>,
+}
+
+/// The get whose effects are read.
+#[derive(Clone, Copy)]
+pub struct Got<'a> {
+    /// The item, as the seed names it: a line's bottom for a stepped one.
+    pub item: &'a ItemName,
+    /// Whether Link was at every limit, where a count sets no flag.
+    pub full: bool,
 }
 
 /// What each check read, in [`Checks`]' order.
@@ -92,7 +99,6 @@ impl Checks {
         Ok(Self {
             effects: checks.collect::<Result<_>>()?,
             pouch: pouch.clone(),
-            taken: watch.flags,
         })
     }
 
@@ -103,25 +109,23 @@ impl Checks {
             .collect()
     }
 
-    /// Every value its checks read before the item's spot is swept, as the
-    /// get will find them: its own flags taken away.
-    pub fn before(&self, dev: &Dev, gd: &GameData) -> Result<Reads> {
-        self.each(|h| match self.taken.contains(&h) {
-            true => Ok("false".into()),
-            false => now(dev, gd, h),
-        })
-    }
-
     /// Every value its checks read, as the game holds them now.
     pub fn read(&self, dev: &Dev, gd: &GameData) -> Result<Reads> {
         self.each(|h| now(dev, gd, h))
     }
 
-    /// The effects `after` lacks, given `before`.
-    pub fn missed(&self, before: &Reads, after: &Reads) -> Vec<Missed> {
+    /// The effects of `got` that `after` lacks, given `before`.
+    pub fn missed(&self, got: Got, before: &Reads, after: &Reads) -> Vec<Missed> {
         let checks = self.effects.iter().zip(before.iter().zip(after));
         checks
-            .filter_map(|(c, (was, now))| missed(c.effect, &self.pouch, was, now))
+            .filter(|(c, _)| !(c.effect == Effect::Owned && got.full && flagless(got.item)))
+            .filter_map(|(c, (was, now))| {
+                let effect = match c.effect {
+                    Effect::Capacity(bag) => Effect::Capacity(bottom(bag, got.item)),
+                    effect => effect,
+                };
+                missed(effect, &self.pouch, was, now)
+            })
             .collect()
     }
 }
@@ -140,9 +144,19 @@ pub(super) fn got(value: &str) -> bool {
     value == "true" || value.parse::<i64>().is_ok_and(|n| n > 0)
 }
 
-/// How many of a line's levels read got.
+/// The bag Link gets where `bag` was dealt as `item`: a seed that shuffles
+/// the Kokiri Wallet starts the line of wallets lower.
+fn bottom(bag: &'static ItemName, item: &ItemName) -> &'static ItemName {
+    let line = progressive::line(bag).into_iter().flatten();
+    line.map(|&(_, pouch)| pouch)
+        .find(|&pouch| pouch == item)
+        .unwrap_or(bag)
+}
+
+/// How far up its line the levels that read got go: a bag dealt at its
+/// biggest never had the ones under it.
 fn level(reads: &[String]) -> usize {
-    reads.iter().filter(|v| got(v)).count()
+    reads.iter().rposition(|v| got(v)).map_or(0, |top| top + 1)
 }
 
 /// The count a read value says, none for one that isn't a number.
@@ -167,7 +181,10 @@ fn missed(effect: Effect, pouch: &Pouch, was: &[String], now: &[String]) -> Opti
         Effect::Owned => ("got".into(), now.join(", "), now.iter().any(|v| got(v))),
         Effect::Capacity(bag) => {
             let read = now.join(", ");
-            let ok = now.iter().any(|v| v.trim_matches('"') == bag.get());
+            let cap = |bag: &str| pouch.bag_cap(&ItemName::of(bag));
+            // A bigger one stays on, whatever comes.
+            let kept = |v: &str| was.contains(&format!("{v:?}")) && cap(v) > cap(bag);
+            let ok = (now.iter().map(|v| v.trim_matches('"'))).any(|v| v == bag.get() || kept(v));
             (bag.to_string(), read, ok)
         }
         Effect::Ammo(counted) => {
@@ -185,11 +202,17 @@ fn missed(effect: Effect, pouch: &Pouch, was: &[String], now: &[String]) -> Opti
             (said(want), said(now), want.is_some() && now == want)
         }
         Effect::Level => {
-            let (was, now) = (level(was), level(now));
+            // Less the levels this seed doesn't hold.
+            let held = |reads: &[String]| -> Vec<String> {
+                reads.iter().filter(|v| *v != "?").cloned().collect()
+            };
+            let (was, now) = (held(was), held(now));
+            let top = was.len();
+            let (was, now) = (level(&was), level(&now));
             (
-                format!("level {}", was + 1),
+                format!("level {}", top.min(was + 1)),
                 format!("level {now}"),
-                now == was + 1,
+                now == top.min(was + 1),
             )
         }
     };
@@ -205,6 +228,7 @@ mod tests {
     use super::*;
     use crate::sweep::with_ours;
     use zootr_game::known::item;
+    use zootr_game::known::ours::name as ours;
     use zootr_ids::pouch::fake;
 
     fn reads(values: &[&str]) -> Vec<String> {
@@ -235,6 +259,24 @@ mod tests {
             (none.effect, none.want),
             ("capacity", item::BULLET_BAG_SMALL.to_string())
         );
+    }
+
+    #[test]
+    fn a_small_bag_leaves_a_bigger_one_on() {
+        let bag = Effect::Capacity(item::BULLET_BAG_SMALL);
+        let held = |name: &ItemName| vec![format!("{:?}", name.get())];
+        let (small, medium) = (item::BULLET_BAG_SMALL, item::BULLET_BAG_MEDIUM);
+        let on = |was: &ItemName, now: &ItemName| missed(bag, &fake(), &held(was), &held(now));
+        assert_eq!(on(medium, medium), None);
+        assert!(on(small, medium).is_some(), "it never had the bigger one");
+    }
+
+    #[test]
+    fn a_seed_without_a_wallet_gives_the_first_one() {
+        let first = ours::KOKIRI_WALLET;
+        assert_eq!(bottom(item::WALLET_MEDIUM, first), first);
+        let adult = item::WALLET_MEDIUM;
+        assert_eq!(bottom(adult, adult), adult);
     }
 
     #[test]
@@ -273,6 +315,11 @@ mod tests {
         );
         assert_eq!(missed(Effect::Level, &fake(), &none, &one), None);
         assert_eq!(missed(Effect::Level, &fake(), &one, &two), None);
+        let top = reads(&["false", "true"]);
+        assert_eq!(missed(Effect::Level, &fake(), &top, &top), None);
+        let unheld = |rest: &[&str]| reads(&[&["?"], rest].concat());
+        let (none_held, one_held) = (unheld(&["false", "false"]), unheld(&["true", "false"]));
+        assert_eq!(missed(Effect::Level, &fake(), &none_held, &one_held), None);
         let twice = missed(Effect::Level, &fake(), &none, &two).unwrap();
         assert_eq!(
             (twice.want.as_str(), twice.read.as_str()),
