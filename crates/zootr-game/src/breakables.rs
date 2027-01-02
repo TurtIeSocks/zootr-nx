@@ -27,14 +27,21 @@ pub const CRATES: &[&ActorName] = &[actor::OBJ_BROKEN_BOX_A_01, actor::OBJ_BROKE
 /// Small rocks Link lifts and throws, both of the light grade.
 pub const ROCKS: &[&ActorName] = &[actor::OBJ_LIFT_ROCK_A_01, actor::OBJ_LIFT_ROCK_A_03];
 
-/// Grass shrubs Link cuts or lifts.
+/// Grass shrubs Link cuts or lifts: the plain tuft, and its copy that grows
+/// back after a cut. The tall ones are [`TALL_GRASS`], and Hyrule Field's own
+/// [`FIELD_GRASS`].
 pub const GRASS: &[&ActorName] = &[
     actor::OBJ_PLANT_GRASS_A_01,
     actor::OBJ_PLANT_GRASS_A_01_RESPAWN,
-    actor::OBJ_PLANT_GRASS_A_03,
-    // Hyrule Field's shrubs, whose own table drops nothing.
-    actor::LAND_KOKIRI_PLANT_A_02_DROP_FIXED_03,
 ];
+
+/// The tall grass shrubs: a bigger model of the same plant, with bugs of its
+/// own.
+pub const TALL_GRASS: &[&ActorName] = &[actor::OBJ_PLANT_GRASS_A_03];
+
+/// The grass the game places in Hyrule Field, of its Kokiri plants. It drops
+/// from a table of its own and can't be lifted.
+pub const FIELD_GRASS: &[&ActorName] = &[actor::LAND_KOKIRI_PLANT_A_02_DROP_FIXED_03];
 
 /// Bushes Link cuts: Kokiri Forest's ferns and leafy plants.
 pub const BUSHES: &[&ActorName] = &[

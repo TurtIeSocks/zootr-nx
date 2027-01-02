@@ -1,5 +1,5 @@
 {
-  "compat": 19,
+  "compat": 20,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -1559,6 +1559,7 @@
     "fast-fishing": "toggle",
     "fast-songs": "toggle",
     "fast-theater": "toggle",
+    "field-grass": "toggle",
     "fifty-token-hint": "toggle",
     "fifty-token-reward": "toggle",
     "filler-boulders": [
@@ -2082,6 +2083,7 @@
       "random"
     ],
     "stone-bird-hint": "toggle",
+    "tall-grass": "toggle",
     "talon-one-cucco": "toggle",
     "ten-token-hint": "toggle",
     "ten-token-reward": "toggle",

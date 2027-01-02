@@ -134,6 +134,8 @@ pub const OPTIONS: &[Setting] = &[
     Setting::Crates,
     Setting::Rocks,
     Setting::Grass,
+    Setting::TallGrass,
+    Setting::FieldGrass,
     Setting::DreamBreakables,
     Setting::Bushes,
     Setting::Trees,

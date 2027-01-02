@@ -12,7 +12,7 @@ use super::{After, Holder, LYING, flag, known_flag};
 use crate::checks::{self, GYAML, ItemCheck, TRANSLATE, hash_of, str_field, vec3};
 use crate::foe_drops;
 use crate::known::MapName;
-use crate::pickups::{FLYING_POTS, GRASS, Kind, POTS, ROCKS};
+use crate::pickups::{FLYING_POTS, GRASS, Kind, POTS, ROCKS, TALL_GRASS};
 
 /// How far, in metres, a [`ROAMING`] holder's drop may lie from where it
 /// stood ([`Spot::far`]), when its name is shared and [`alone`] can't let
@@ -23,8 +23,9 @@ use crate::pickups::{FLYING_POTS, GRASS, Kind, POTS, ROCKS};
 pub(super) const ROAMING_REACH: u16 = 32;
 
 /// The holders that can break away from where they stood: the pots that fly
-/// at Link, and what he can carry off.
-pub(super) const ROAMING: [&Kind; 4] = [&FLYING_POTS, &POTS, &ROCKS, &GRASS];
+/// at Link, and what he can carry off. Hyrule Field's grass isn't liftable, so
+/// it stays where it stood.
+pub(super) const ROAMING: [&Kind; 5] = [&FLYING_POTS, &POTS, &ROCKS, &GRASS, &TALL_GRASS];
 
 /// How far, in metres, an enemy's drop may lie from where it was placed:
 /// it's beaten wherever the fight takes it.
@@ -222,7 +223,7 @@ mod tests {
     use crate::checks::DROP_ACTOR;
     use crate::game::dev_dump;
     use crate::holders::links::Links;
-    use crate::pickups::{BUTTERFLIES, CRATES, LOOSE_KEYS, MINI_BOSSES};
+    use crate::pickups::{BUTTERFLIES, CRATES, FIELD_GRASS, LOOSE_KEYS, MINI_BOSSES};
 
     #[test]
     fn a_holder_lists_its_flag_its_shuffled_drop_and_where_it_stands() {
@@ -317,10 +318,11 @@ mod tests {
                 .map(|h| h.far)
                 .collect()
         };
-        for kind in [&FLYING_POTS, &POTS, &ROCKS, &GRASS] {
+        for kind in [&FLYING_POTS, &POTS, &ROCKS, &GRASS, &TALL_GRASS] {
             assert_eq!(far(kind), [ROAMING_REACH].into());
         }
         assert_eq!(far(&CRATES), [0].into());
+        assert_eq!(far(&FIELD_GRASS), [0].into());
     }
 
     #[test]

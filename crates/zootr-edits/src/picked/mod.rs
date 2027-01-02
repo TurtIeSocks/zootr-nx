@@ -64,9 +64,9 @@ use crate::pickups::foes;
 use crate::pickups::seats;
 use crate::pickups::steps::asks;
 use crate::pickups::{
-    BOSS_HEARTS, BUSHES, BUTTERFLIES, CRATES, FIRE_ARROWS, FLYING_POTS, FORTRESS_KEYS,
+    BOSS_HEARTS, BUSHES, BUTTERFLIES, CRATES, FIELD_GRASS, FIRE_ARROWS, FLYING_POTS, FORTRESS_KEYS,
     FREESTANDING, GRASS, HIVES, Kind, LOOSE, LOOSE_KEYS, MINI_BOSSES, POTS, ROCKS, RUTOS_LETTER,
-    SILVER, SKULLTULAS, SMALL, TOUGH, TREES,
+    SILVER, SKULLTULAS, SMALL, TALL_GRASS, TOUGH, TREES,
 };
 use crate::world::Presence;
 
@@ -94,12 +94,14 @@ fn taken(lies: bool, item: &ItemName) -> bool {
 }
 
 /// The kinds whose holders stand until picked.
-const KINDS: [&Kind; 14] = [
+const KINDS: [&Kind; 16] = [
     &POTS,
     &FLYING_POTS,
     &CRATES,
     &ROCKS,
     &GRASS,
+    &TALL_GRASS,
+    &FIELD_GRASS,
     &BUSHES,
     &TREES,
     &HIVES,
@@ -117,12 +119,14 @@ const KINDS: [&Kind; 14] = [
 /// Skulltula's key is set by the token taken from it, not by the kill, so
 /// the hook's break poll can't catch the kill. Boulders and heavy rocks
 /// are out too: their item lies in a seat, not in the rock.
-const KNOWN_BREAK: [&Kind; 10] = [
+const KNOWN_BREAK: [&Kind; 12] = [
     &POTS,
     &FLYING_POTS,
     &CRATES,
     &ROCKS,
     &GRASS,
+    &TALL_GRASS,
+    &FIELD_GRASS,
     &BUSHES,
     &HIVES,
     &SMALL,

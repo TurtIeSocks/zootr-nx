@@ -802,6 +802,8 @@ mod tests {
             Setting::Crates,
             Setting::Beggar,
             Setting::Grass,
+            Setting::TallGrass,
+            Setting::FieldGrass,
             Setting::Pots,
             Setting::GoldSkulltulas,
             Setting::RunningRace,

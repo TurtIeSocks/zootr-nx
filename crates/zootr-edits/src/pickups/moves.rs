@@ -382,8 +382,8 @@ mod tests {
 
     use super::super::drops::LANDS;
     use super::super::{
-        ANIMAL, BUTTERFLIES, FIRE_ARROWS, FREESTANDING, GRASS, LOOSE, POTS, ROCKS, RUTOS_LETTER,
-        SILVER, SKULLTULAS,
+        ANIMAL, BUTTERFLIES, FIELD_GRASS, FIRE_ARROWS, FREESTANDING, GRASS, LOOSE, POTS, ROCKS,
+        RUTOS_LETTER, SILVER, SKULLTULAS,
     };
     use super::*;
     use crate::actors::{
@@ -584,7 +584,8 @@ mod tests {
     #[test]
     fn a_shrub_dropping_bugs_brings_a_heart_and_drops_it() {
         let Some(romfs) = dev_dump() else { return };
-        let checks = GRASS.checks(&romfs).unwrap();
+        let mut checks = GRASS.checks(&romfs).unwrap();
+        checks.extend(FIELD_GRASS.checks(&romfs).unwrap());
         // A Hyrule Field shrub whose placement drops bugs.
         let shrub = Check::HFStormsGrottoEntranceAdultGrass3.hash();
         let check = checks.iter().find(|c| c.hash == shrub).unwrap();

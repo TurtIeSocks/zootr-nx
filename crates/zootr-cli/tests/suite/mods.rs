@@ -133,6 +133,8 @@ fn every_check_dealt_has_its_flags_and_its_spot() {
         &pickups::CRATES,
         &pickups::ROCKS,
         &pickups::GRASS,
+        &pickups::TALL_GRASS,
+        &pickups::FIELD_GRASS,
         &pickups::BUSHES,
         &pickups::TREES,
         &pickups::HIVES,
@@ -362,7 +364,7 @@ fn a_holder_that_drops_on_the_lift_names_its_drop_only_in_its_table() {
     let Some(every) = written::every() else {
         return;
     };
-    let kinds = [&pickups::ROCKS, &pickups::GRASS];
+    let kinds = [&pickups::ROCKS, &pickups::GRASS, &pickups::TALL_GRASS];
     let checks = (kinds.iter()).flat_map(|k| k.checks(&every.romfs).unwrap());
     let mut lifters: Vec<_> = checks.filter(|c| marks::lifts(&c.holder)).collect();
     assert_eq!(lifters.len(), 13 + 8);
