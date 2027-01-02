@@ -3,6 +3,55 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.50.0] - 2027-01-02
+
+### Added
+
+- Each copy counts beside an icon of its own
+- Give the Lost Woods target scrub a soul
+- Count the checks a draft deals, beside the settings
+- Grass takes a switch per kind
+- One switch per kind of fairy
+- Put explosives breaking breakables behind a Pro setting
+- Smashable Walls makes every cracked wall a check
+- The Deku Tree's Gohma eggs have a soul of their own
+
+### Fixed
+
+- The app's help tests read the panels where they live now
+- A taken token or Heart Piece stays gone
+- A keeper's talk marks its shelf known
+- The mask slot shows the mask Link wears
+- Skip King Dodongo's death cutscene with his dungeon
+- Quiet Navi reaches every nag, not just the ones first found
+- Names the sweep used that sit in two of the game's lists
+- Quiet Navi keeps the menus Link opens
+- The Kakariko gate waits for its guard, not the trail
+- A copy takes the get the seed gave the item it shows
+- A trap disguised as an ocarina is held up as one
+- A plan's checks take a bigger share of its map
+- The statue hall's sun door opens from the hall side
+- What Link has and what's available read as two colours
+- An enemy's room marks its check known when it dies
+- Walking near an enemy doesn't tell what he holds
+- A pin names the area its shared map puts it in
+- Every caller asks which area a pin stands in
+- A fountain's fairies stay until Link takes them
+- The Master Sword's first pull goes with its area
+- The camera stays behind Link after Zelda's moat scene
+- The Lost Woods target waits for its scrub's soul
+- The check count keeps its height while it loads
+- The fairy switches land in the panels the schema moved to
+- Any kind dealt keeps the fairies from flying off
+- Put the setting back where main's panels moved it, and the config test it missed
+- An entry point named for a flow takes the flow's name
+- The souls after the Lost Woods scrub's lie at their own height
+- A seed that randomizes nothing keeps the Kakariko gate's own graphs
+- The Shadow Temple's pillar falls to the hammer too
+- What five cracked walls ask, as played
+- A wall's item lies where Link can take it
+- A wall one water level reaches is a part of its own
+
 ## [0.49.0] - 2026-12-30
 
 ### Added
