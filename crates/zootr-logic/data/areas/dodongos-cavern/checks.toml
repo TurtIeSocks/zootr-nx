@@ -224,3 +224,73 @@ name = "Dodongos Cavern 1F Lobby Sign"
 [[check]]
 hash = 15601582268872403259
 name = "Dodongos Cavern 2F Bridge Sign"
+
+# Smashable Walls (setting:smashable-walls). Named for the room each wall
+# stands in.
+[[check]]
+hash = 17059737893961516233
+name = "Dodongos Cavern 1F Entrance Wall"
+
+[[check]]
+hash = 5641837233975145227
+name = "Dodongos Cavern 1F Main Hall Wall 1"
+
+[[check]]
+hash = 14106977092420306644
+name = "Dodongos Cavern 1F Main Hall Wall 2"
+
+[[check]]
+hash = 5587238701582185492
+name = "Dodongos Cavern 1F Main Hall Wall 3"
+
+[[check]]
+hash = 4200731794857161328
+name = "Dodongos Cavern 1F Main Hall Wall 4"
+
+[[check]]
+hash = 14949303250999372259
+name = "Dodongos Cavern 1F Bomb Flower Room Wall"
+
+[[check]]
+hash = 15096846372281126398
+name = "Dodongos Cavern 1F Right Side Wall"
+
+[[check]]
+hash = 5992355133787479731
+name = "Dodongos Cavern 1F Last Block Wall"
+
+[[check]]
+hash = 921376187402048479
+name = "Dodongos Cavern 1F Before Boss Cracked Floor"
+
+[[check]]
+hash = 8412887615091849594
+name = "Dodongos Cavern 2F Staircase Wall 1"
+
+[[check]]
+hash = 13980282214128670992
+name = "Dodongos Cavern 2F Staircase Wall 2"
+
+[[check]]
+hash = 17959350160153264456
+name = "Dodongos Cavern 2F Main Hall Wall 1"
+
+[[check]]
+hash = 13465518230305690104
+name = "Dodongos Cavern 2F Skull West Eye"
+
+[[check]]
+hash = 2004617935862037354
+name = "Dodongos Cavern 2F Skull East Eye"
+
+[[check]]
+hash = 1823997448213534774
+name = "Dodongos Cavern 2F Main Hall Wall 2"
+
+[[check]]
+hash = 13202633467597206724
+name = "Dodongos Cavern 2F Blade Room Wall 1"
+
+[[check]]
+hash = 4510904998256755578
+name = "Dodongos Cavern 2F Blade Room Wall 2"

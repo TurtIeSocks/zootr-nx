@@ -12,3 +12,13 @@ guess = true
 [[check]]
 hash = 17221132504973124786
 guess = true
+
+# The cracked floor itself (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 921376187402048479
+needs = "setting:dungeon-shortcuts or smash"
+why = "the cracked floor down into King Dodongo's room, blown open or open with Dungeon Shortcuts on"
+evidence = [
+    "game data: Dodongo Cave Crack Floor A 01 921376187402048479 at 24.0, 92.0, -77.8",
+]

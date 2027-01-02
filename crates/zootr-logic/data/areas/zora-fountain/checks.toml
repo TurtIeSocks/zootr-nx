@@ -280,3 +280,8 @@ impossible = "The child's copy of a Skulltula in the hidden cave, which lies beh
 hash = 338690849286780169
 name = "ZF Hidden Cave Child Skulltula"
 impossible = "The child's copy of a Skulltula in the hidden cave, which lies behind three rocks only the Silver Gauntlets lift. A child lifts them only with Both Ages' Silver or Golden Gauntlets on, which brings it back. The adult has its own."
+
+# Smashable Walls (setting:smashable-walls).
+[[check]]
+hash = 15706960959866666216
+name = "ZF Great Fairy Fountain Wall"

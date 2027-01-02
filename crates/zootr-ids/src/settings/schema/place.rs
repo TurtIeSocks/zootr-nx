@@ -328,6 +328,7 @@ mod tests {
                 Setting::Pots,
                 Setting::Crates,
                 Setting::Rocks,
+                Setting::SmashableWalls,
                 Setting::Grass,
                 Setting::TallGrass,
                 Setting::FieldGrass,

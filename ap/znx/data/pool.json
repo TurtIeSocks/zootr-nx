@@ -5075,6 +5075,12 @@
     {
       "adds": [
         {
+          "count": 48,
+          "when": {
+            "setting": "smashable-walls"
+          }
+        },
+        {
           "count": 109,
           "when": {
             "setting": "rocks"

@@ -148,3 +148,21 @@ name = "HC Storms Grotto Skullwalltula 1"
 [[check]]
 hash = 713960731573095603
 name = "HC Storms Grotto Skullwalltula 2"
+
+# Smashable Walls (setting:smashable-walls). The three in the pit under the
+# moat, numbered west to east, and the one in the garden.
+[[check]]
+hash = 8898900343028268561
+name = "HC Storms Grotto Wall 1"
+
+[[check]]
+hash = 10716860147301402845
+name = "HC Storms Grotto Wall 2" # the pit's south side, at the grotto floor's height
+
+[[check]]
+hash = 6436366916935119749
+name = "HC Storms Grotto Wall 3" # beside the grotto's mouth
+
+[[check]]
+hash = 11346065304694434564
+name = "HC Garden Wall"

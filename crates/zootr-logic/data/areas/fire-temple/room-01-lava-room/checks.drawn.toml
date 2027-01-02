@@ -118,3 +118,13 @@ part = "b"
 needs = "defeat and kill-bubble-blue-far"
 why = "it leaps out of the lava, past a blade's reach"
 guess = true
+
+# The cracked wall itself (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 3450708986142730000
+needs = "smash and goron-tunic"
+why = "the cracked wall at the end of the corridor past the moving floor: the cell's only way in"
+evidence = [
+    "game data: Fire Temple Crack Wall A 01 3450708986142730000 at 38.9, 105.1, 39.9, at the corridor's end (x 29 to 64, z 29 to 38)",
+]

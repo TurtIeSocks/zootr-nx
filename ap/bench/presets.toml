@@ -186,6 +186,7 @@ running-race = true
 pots = true
 crates = true
 rocks = true
+smashable-walls = true
 grass = true
 tall-grass = true
 field-grass = true

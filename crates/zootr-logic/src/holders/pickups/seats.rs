@@ -1,12 +1,15 @@
-//! The boulders and heavy rocks, whose item lies where they stood: one
-//! broken or thrown is gone for good, so its item can't be its drop.
+//! The boulders, heavy rocks and cracked walls, whose item lies where they
+//! stood: one broken, lifted or thrown is gone for good, so its item can't
+//! be its drop.
 
 use oot_api::{Ability, Check, Placement};
 
 use super::{GYAML, Kind};
+use crate::breakables;
 use crate::checks::{Filler, ItemCheck};
 use crate::flags::played_flag;
-use crate::known::{FlagName, FlowName, actor, flag, item, scene};
+use crate::known::{FlagName, FlowName, MapName, actor, flag, item, map, scene};
+use crate::placed;
 
 /// The boulders bombs or the hammer break. Each drops a Green Rupee from
 /// its pack's table, unless its placement names none.
@@ -57,6 +60,32 @@ pub const GOLD_ROCKS: Kind = Kind {
     needs: Some(Ability::GoldGauntlets.word()),
     named: None,
 };
+
+/// The cracked walls a bomb or the Megaton Hammer breaks, in Hyrule and the
+/// dungeons. Each drops debris from its pack's table, never an item, so
+/// like a silver rock each brings a Green Rupee to the pool. Its key never
+/// resets, so its item lies where the wall stood — and shows only once the
+/// wall is broken, since a wall's model leaves a gap along its bottom
+/// middle that an item there from the start could be taken through
+/// (maintainer, 2027-01-01, smashable walls spec).
+pub const WALLS: Kind = Kind {
+    actors: breakables::WALLS,
+    item: Some(item::OBJ_RUPEE_GREEN),
+    filler: Some(Filler::Rocks),
+    field: GYAML,
+    needs: Some(Ability::Smash.word()),
+    named: None,
+};
+
+/// The maps the castle's fall at the end of the game runs in: the escape
+/// challenge's own rooms, and the ruins the final fight stands on. Every
+/// wall there stays as the scene plays it (maintainer, 2027-01-01).
+const ESCAPE: [&MapName; 2] = [map::CRUMBLING_GANON_CASTLE, map::FINAL_BATTLE_FIELD];
+
+/// Whether the wall placed in Banc file `file` stands in the castle's fall.
+pub fn in_escape(file: &str) -> bool {
+    ESCAPE.iter().any(|m| *m == placed::map_of(file))
+}
 
 /// What marks a gold rock lifted, by which its logic module takes it away
 /// for good.
@@ -122,7 +151,7 @@ pub const OVER_GROTTOS: [Placement; 11] = [
 ];
 
 /// The kinds whose item lies in a seat.
-const SEATED: [&Kind; 4] = [&BOULDERS, &RED_BOULDERS, &SILVER_ROCKS, &GOLD_ROCKS];
+const SEATED: [&Kind; 5] = [&BOULDERS, &RED_BOULDERS, &SILVER_ROCKS, &GOLD_ROCKS, &WALLS];
 
 /// The seated kinds whose pack drops something, which a dealt one stops.
 const DROPPING: [&Kind; 2] = [&BOULDERS, &RED_BOULDERS];
@@ -173,6 +202,49 @@ mod tests {
             let flag = lifted(rock.hash).unwrap();
             assert_eq!(by, [Readable::Bool(flag)], "{}", rock.hash);
         }
+    }
+
+    /// Every cracked wall the game breaks in Hyrule and the dungeons is a
+    /// check: 59 placements, 48 of them one check both ages' maps share.
+    /// None the castle's fall places, and none the Dream World's. Each asks
+    /// its tool word.
+    #[test]
+    fn every_wall_is_a_check_but_the_castles_own() {
+        let Some(romfs) = dev_dump() else { return };
+        let walls = WALLS.checks(&romfs).unwrap();
+        let hashes: BTreeSet<u64> = walls.iter().map(|c| c.hash).collect();
+        assert_eq!((walls.len(), hashes.len()), (59, 48));
+        assert!(
+            walls.iter().all(|c| !in_escape(&c.file)),
+            "the castle's own walls"
+        );
+        assert_eq!(WALLS.needs, Some(Ability::Smash.word()));
+    }
+
+    /// The walls are dealt only with their setting on, and none of them is
+    /// a check with it off.
+    #[test]
+    fn walls_are_dealt_only_with_their_setting_on() {
+        let Some(romfs) = dev_dump() else { return };
+        let placed = WALLS.checks(&romfs).unwrap();
+        let walls: BTreeSet<u64> = placed.iter().map(|c| c.hash).collect();
+        let dealt = |on: Words| {
+            super::super::dealt(
+                &romfs,
+                &NewGame {
+                    on,
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+            .iter()
+            .filter(|c| walls.contains(&c.hash))
+            .count()
+        };
+        // One check per placement, as every kind's: both ages' maps place
+        // 11 of the 48 twice.
+        assert_eq!(dealt(Words::of([Setting::SmashableWalls])), placed.len());
+        assert_eq!(dealt(Words::of([Setting::Rocks])), 0);
     }
 
     /// The rocks over grottos are the seated ones standing on a grotto's

@@ -393,6 +393,7 @@ Things Link breaks, cuts or bonks that give a check once.
 | Pots | Each pot is a check, flying pots included. One placed with no drop of its own brings a Recovery Heart, a Deku Stick and the like to the pool. Its item stays until Link picks it up. After that the pot drops what it always did |
 | Crates | Each wooden crate is a check. Link breaks a big one by rolling into it |
 | Rocks | Each small rock is a check. Link lifts and throws one to break it |
+| Smashable Walls | Each cracked wall Link breaks with a bomb or the Megaton Hammer is a check, in Hyrule and the dungeons. Its item lies where the wall stood and shows only once it's broken. The walls the castle's fall at the end of the game features stay as they are |
 | Grass | Each grass shrub Link can cut or lift is a check, like those outside Saria's house, the ones that grow back after a cut included |
 | Tall Grass | Each tall grass shrub is a check: the bigger model of the same plant, two behind Kokiri Forest's shop, the rest at Zora's River and Lake Hylia's island |
 | Field Grass | Each grass shrub in Hyrule Field is a check: the leafy plants the game places at its Storms grotto entrance |

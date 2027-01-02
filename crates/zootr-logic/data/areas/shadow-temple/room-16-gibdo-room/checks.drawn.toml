@@ -42,3 +42,13 @@ guess = true
 [[check]]
 hash = 11338747740861005588
 guess = true
+
+# The cracked wall itself (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 9285626040364164957
+needs = "smash"
+why = "the room's cracked east wall, behind which the Lens shows a chest"
+evidence = [
+    "game data: Shadow Temple Crack Wall A 03 9285626040364164957 at 118.7, 51.6, -17.6",
+]

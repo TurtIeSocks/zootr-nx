@@ -195,3 +195,17 @@ name = "Fire Temple 3F Near Highest Goron Red Boulder 2"
 [[check]]
 hash = 10533682979816035397
 name = "Fire Temple Suns Song Fairy"
+
+# Smashable Walls (setting:smashable-walls). Named for the room each wall
+# stands in.
+[[check]]
+hash = 3450708986142730000
+name = "Fire Temple 1F Big Lava Room Wall"
+
+[[check]]
+hash = 3767799004117692338
+name = "Fire Temple 3F Boulder Maze Wall"
+
+[[check]]
+hash = 5036984609780716265
+name = "Fire Temple 3F Boulder Maze Cracked Floor"

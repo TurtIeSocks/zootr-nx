@@ -122,7 +122,7 @@ mod tests {
         assert_eq!(
             hashes(why),
             want(&[(
-                Placement::DodongosCavernBladeRoomWallCrack.hash(),
+                Check::DodongosCavern2FBladeRoomWall2.hash(),
                 "smash or goron-bracelet"
             )])
         );

@@ -50,3 +50,22 @@ part = "b"
 needs = "defeat and kill-skullwalltula-far"
 why = "on the wall 3.6 m up, past a blade's reach"
 guess = true
+
+# The cracked walls themselves (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 8412887615091849594
+needs = "smash or goron-bracelet"
+why = "the cracked wall south of the staircase, blown by a bomb or a Bomb Flower lifted beside it"
+evidence = [
+    "game data: Wall Crack 8412887615091849594 at -49.0, 101.7, -14.0, with a Bomb Flower in its reach",
+]
+
+[[check]]
+hash = 13980282214128670992
+needs = "smash"
+why = "the cracked wall at the top of the stair, in front of the closet with the chest"
+evidence = [
+    "game data: Wall Crack 13980282214128670992 at -49.0, 115.8, -64.0",
+    "game data: no Bomb Flower grows within 23.5 m of it (the nearest is 111 m off)",
+]

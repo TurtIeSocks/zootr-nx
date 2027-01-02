@@ -35,6 +35,13 @@ change. An unreachable check without that line is a gap in the logic to fix.
   Write `word:place` only in an ability or in another place's files. A place
   that newly asks one needs a row in that table first, or the load refuses it.
 
+## The Water Temple's levels
+
+A check only one water level lets Link take stands in a part of its own, and
+the link to that part asks the level (`water:low`). In the check's own rule the
+level splits its part for every other check there too, and with keys kept
+inside each of them asks for more.
+
 ## What backs a rule
 
 Say in the pull request how you know: played, read from the game's data (name

@@ -48,3 +48,23 @@ guess = true
 hash = 17811534042506986030
 part = "c"
 guess = true
+
+# The cracked wall and the cracked floor themselves (Smashable Walls,
+# setting:smashable-walls).
+
+[[check]]
+hash = 3767799004117692338
+needs = "smash"
+why = "the cracked wall in the maze, 1.2 m in front of the gold skulltula token"
+evidence = [
+    "game data: Obj FireTemple CrackWall A 01 3767799004117692338 at 59.0, 147.0, -28.8 stands 1.2 m in front of the token (59.0, 148.4, -30.0)",
+]
+
+[[check]]
+hash = 5036984609780716265
+needs = "jump and smash"
+why = "the cracked floor past the platforms, broken open to drop into the fifth Goron's cell"
+evidence = [
+    "game data: Fire Temple Crack Floor A 01 5036984609780716265 at 63.4, 151.1, -0.0",
+]
+guess = true

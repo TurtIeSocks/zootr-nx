@@ -386,3 +386,8 @@ name = "DMC Adult Red Bubble 3"
 [[check]]
 hash = 10605232443364138712
 name = "DMC Adult Red Bubble 4"
+
+# Smashable Walls (setting:smashable-walls).
+[[check]]
+hash = 18030667990041421780
+name = "DMC Great Fairy Fountain Wall"

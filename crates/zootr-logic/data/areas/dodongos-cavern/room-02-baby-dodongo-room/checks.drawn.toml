@@ -42,3 +42,13 @@ guess = true
 [[check]]
 hash = 15254556208814479600
 guess = true
+
+# The cracked wall itself (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 15096846372281126398
+needs = "smash or (setting:trick-dc-baby-dodongo-wall and own:15254556208814479600 and defeat:15254556208814479600)"
+why = "the cracked wall into the side room with the Gold Skulltula. The trick expects a Baby Dodongo beaten beside the wall to blow it open"
+evidence = [
+    "game data: Wall Crack 15096846372281126398 at 64.0, 97.2, 3.1",
+]

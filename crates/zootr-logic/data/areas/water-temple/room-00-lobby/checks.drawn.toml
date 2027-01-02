@@ -53,3 +53,26 @@ part = "c"
 needs = "defeat and kill-underwater-enemy"
 why = "under water, where Link stands in the Iron Boots and only a hook fires"
 guess = true
+
+# The cracked walls themselves (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 8886778375471620346
+part = "f"
+needs = "smash"
+why = "the cracked wall on the pillar's south side: a bomb or the hammer breaks it"
+evidence = [
+    "playtest 2026-12-25, a slot: at the high water, in the Iron Boots before this wall, the Megaton Hammer and the sword swung nothing and the wall stood",
+    "playtest 2027-01-02: at the low water one hammer swing broke it, and its item lay in the doorway",
+    "game data: Water Temple Crack Wall A 01 8886778375471620346 at -4.5, 100.0, 11.6, on this room's floor; the water stands at 96.6 at the low level and 111.0 at the middle",
+]
+
+[[check]]
+hash = 16397907331581633827
+part = "d"
+needs = "smash"
+why = "the cracked wall on the shelf round the pillar's east side: a bomb or the hammer breaks it"
+evidence = [
+    "game data: Water Temple Crack Wall A 01 16397907331581633827 at 15.8, 111.5, -7.6, on the shelf; the water stands at 111.0 at the middle level and 118.9 at the high",
+    "guides (raw/game8/water-temple.md:161-165): Link leaves the pillar at the middle water and goes round it to the east, across the gap to the cracked door",
+]

@@ -1,6 +1,6 @@
-//! Boulders' and heavy rocks' checks. A broken boulder or a thrown rock
-//! is gone for good (its key never resets), so its item can't be its
-//! drop: a drop can roll off a ledge or into lava, and nothing is left to
+//! Boulders', heavy rocks' and cracked walls' checks. A broken boulder,
+//! rock or wall is gone for good (its key never resets), so its item can't
+//! be its drop: a drop can roll off a ledge or into lava, and nothing is left to
 //! break again. The item lies where the rock stood instead, until Link
 //! takes it (maintainer, 2026-11-25): a seat, a copy of the rock's
 //! placement under a fresh hash holding the item as a pickup lying loose
@@ -12,7 +12,11 @@
 //! its boulder's check is got (`picked::After::Seated`).
 //!
 //! A gold rock's seat stands only once Link has lifted the rock
-//! ([`lifted`]), whatever it holds.
+//! ([`lifted`]), whatever it holds. A cracked wall's stands only once the
+//! wall is broken ([`broken`]), and read lazily: its model leaves a gap
+//! along its bottom middle, and an eager gate leaves the seat loaded there,
+//! asleep and untakeable but in plain sight through the gap (seen at three
+//! walls, 2027-01-01). A lazy gate takes it away until the wall breaks.
 
 use std::collections::HashMap;
 
@@ -54,12 +58,17 @@ pub fn keyed_as(of: u64) -> u64 {
 }
 
 /// How far from its rock a seat lies flat, in metres along x and z, where
-/// something else stands in the rock's middle.
-const ASIDE: [(Check, [f32; 2]); 2] = [
+/// Link can't take it from the rock's middle.
+const ASIDE: [(Check, [f32; 2]); 5] = [
     // A silver rupee: toward where Link stands as he lifts the rock.
     (Check::GanonsCastleFireTrialGoldRock, [0.9, -0.6]),
     // The cliff's face: toward the path.
     (Check::DMTFallingRocksPathRedBoulder, [-0.5, -0.5]),
+    // A cracked floor opens a hole: onto its edge, where Link swings.
+    (Check::DodongosCavern1FBeforeBossCrackedFloor, [0.0, -4.0]),
+    (Check::FireTemple3FBoulderMazeCrackedFloor, [-3.2, 0.0]),
+    // High up in the wall, out of reach: to the room's floor below.
+    (Check::SpiritTemple2FLizalfosSunRoomWall, [2.25, 0.0]),
 ];
 
 /// How far from the rock placed as `of` its seat lies flat, along x and z.
@@ -72,11 +81,13 @@ pub fn aside(of: u64) -> [f32; 2] {
 /// each rock not standing on it: the game sinks some into the floor, where
 /// an item would lie unseen, and leaves some over it. The derive checks
 /// each against the floor it reads (`nav::sunk`).
-const GROUND: [(Check, f32); 53] = [
+const GROUND: [(Check, f32); 85] = [
     (Check::BotWB2BasementBoulder4, -0.06),
     (Check::BotWB2BasementBoulder5, 0.11),
     (Check::BotWB2BasementBoulder7, 0.21),
     (Check::BotWB2BasementBoulder8, 0.36),
+    (Check::ColossusGreatFairyFountainWall, 0.21),
+    (Check::DMCGreatFairyFountainWall, 0.63),
     (Check::DMCNearDekuScrubRedBoulder2, -0.77),
     (Check::DMCNearFireTempleRedBoulder1, -0.13),
     (Check::DMCNearFireTempleRedBoulder2, -0.07),
@@ -85,9 +96,27 @@ const GROUND: [(Check, f32); 53] = [
     (Check::DMTAboveSignpostsBoulder1, 0.15),
     (Check::DMTAboveSignpostsRedBoulder1, 0.24),
     (Check::DMTAboveSignpostsRedBoulder2, 0.64),
+    (Check::DMTChestWall, 0.27),
     (Check::DMTFallingRocksPathRedBoulder, -0.09),
+    (Check::DMTGreatFairyFountainWall, 0.24),
     (Check::DMTNearDodongosCavernRedBoulder1, 0.06),
     (Check::DMTNearDodongosCavernRedBoulder2, 0.06),
+    (Check::DMTNearKakarikoWall, 0.57),
+    (Check::DodongosCavern1FBeforeBossCrackedFloor, 0.29),
+    (Check::DodongosCavern1FEntranceWall, 0.25),
+    (Check::DodongosCavern1FMainHallWall1, 0.29),
+    (Check::DodongosCavern1FMainHallWall2, 0.37),
+    (Check::DodongosCavern1FMainHallWall3, -0.05),
+    (Check::DodongosCavern1FMainHallWall4, 0.13),
+    (Check::DodongosCavern2FBladeRoomWall1, 0.14),
+    (Check::DodongosCavern2FBladeRoomWall2, 0.40),
+    (Check::DodongosCavern2FMainHallWall2, 0.15),
+    (Check::DodongosCavern2FSkullEastEye, -0.42),
+    (Check::DodongosCavern2FSkullWestEye, -0.43),
+    (Check::DodongosCavern2FStaircaseWall1, -0.35),
+    (Check::DodongosCavern2FStaircaseWall2, 0.24),
+    (Check::FireTemple1FBigLavaRoomWall, 0.12),
+    (Check::FireTemple3FBoulderMazeCrackedFloor, -0.07),
     (Check::GCMazeAdultSilverRock3, 0.08),
     (Check::GCMazeAdultSilverRock5, 0.06),
     (Check::GCMazeAdultSilverRock6, 0.07),
@@ -105,6 +134,10 @@ const GROUND: [(Check, f32); 53] = [
     (Check::GCMazeRedBoulder2, 0.08),
     (Check::GCMazeRedBoulder4, 0.10),
     (Check::GCMazeRedBoulder5, -0.06),
+    (Check::GCMiddleFloorWall1, 0.38),
+    (Check::GCMiddleFloorWall2, 0.16),
+    (Check::GCMiddleFloorWall3, 0.17),
+    (Check::GCMiddleFloorWall4, 0.29),
     (Check::GCUpperStaircaseBoulder1, 0.18),
     (Check::GCUpperStaircaseBoulder4, 0.08),
     (Check::GVBoulder, 0.50),
@@ -116,9 +149,17 @@ const GROUND: [(Check, f32); 53] = [
     (Check::GVNearPillarRedBoulder3, -0.44),
     (Check::GVNearPillarRedBoulder4, 0.30),
     (Check::GVNearPillarRedBoulder5, 0.31),
+    (Check::GraveyardFairyFountainWall, 0.32),
+    (Check::HCGardenWall, 0.23),
+    (Check::HCStormsGrottoWall1, 0.18),
+    (Check::HCStormsGrottoWall2, 0.38),
+    (Check::HCStormsGrottoWall3, 0.23),
     (Check::HFNearCowGrottoBoulder, 0.46),
     (Check::HFWestBoulder, 0.41),
     (Check::OGCGoldRock, -0.07),
+    (Check::ShadowTempleB3GibdoRoomWall, 0.39),
+    (Check::ShadowTempleB4BoatRoomWall, 0.06),
+    (Check::SpiritTemple2FLizalfosSunRoomWall, -4.85),
     (Check::ZFAdultSilverRock1, 0.26),
     (Check::ZFAdultSilverRock2, 0.22),
     (Check::ZFAdultSilverRock3, 0.22),
@@ -143,9 +184,45 @@ pub(crate) fn own_gate(of: u64) -> Option<Presence> {
     })
 }
 
-/// The BoolExp a gold rock's seat holding no steps stands by.
-fn risen(seat: u64) -> String {
-    format!("Rando_Risen_{seat}")
+/// The program a wall keeps its seats by, for the wall placed as `of`, a
+/// `holder` whose check is `check`: the hook's known Bool for the check,
+/// which its known poll sets once the wall's key says it's broken. A wall's
+/// model leaves a gap along its bottom middle, so an item lying where it
+/// stood shows through it, and could be taken through the wall (maintainer,
+/// 2027-01-01, smashable walls spec). A wall the game takes away by a gate of
+/// its own, as it does the Hyrule Castle garden's once Link owns a Great
+/// Fairy's gift, is open too: nothing is left to break, and its item would
+/// never show. `None` for any other holder, whose model covers its seat. The
+/// Bool is the seed's own, so it's read by name rather than through GameData,
+/// which has no entry for it while the maps are being written.
+pub(crate) fn broken(
+    checks: &[ItemCheck],
+    holder: &str,
+    of: u64,
+    check: u64,
+    gd: &GameData,
+) -> Result<Option<Vec<Op>>> {
+    if !WALLS.places(holder) {
+        return Ok(None);
+    }
+    let broken = by_name(&crate::picked::known_flag(check), Op::Bool);
+    let own = checks.iter().find(|c| c.hash == of);
+    Ok(Some(match own.and_then(|c| c.presence.clone()) {
+        Some(Presence { flag, negated }) => {
+            let gone = Presence {
+                flag,
+                negated: !negated,
+            };
+            shows::or(broken, shows::read(&gone, gd)?)
+        }
+        None => broken,
+    }))
+}
+
+/// The BoolExp a seat holding no steps stands by: a gold rock's lift, or a
+/// wall's break.
+fn stands(seat: u64) -> String {
+    format!("Rando_Stands_{seat}")
 }
 
 /// Every boulder's seats.
@@ -157,9 +234,13 @@ pub struct Seats {
     /// boulder's check is got. A step's seat stands by its step's gate
     /// (`pickups::steps`).
     gates: HashMap<u64, String>,
-    /// The BoolExp each gold rock's seat stands by ([`risen`]), but a
-    /// step's. Read eagerly, so the get of what lies there can't take it.
-    risen: HashMap<u64, String>,
+    /// The BoolExp each seat stands by ([`stands`]), but a step's: a gold
+    /// rock's lift, or a wall's break, and whether the game reads it lazily.
+    /// A gold rock's seat sits inside the rock's model, which hides it, so it
+    /// can lie there asleep until the lift. A cracked wall's model leaves a
+    /// gap, so its seat is read lazily and isn't in the map at all until the
+    /// wall breaks.
+    stands: HashMap<u64, (String, bool)>,
     pub exps: Vec<(String, Vec<Op>)>,
 }
 
@@ -185,30 +266,36 @@ impl Seats {
                 continue;
             }
             let got = crate::picked::got(m.of);
-            match (own_gate(m.of), m.built()) {
-                (None, true) => {}
-                (None, false) => {
-                    seats.gates.insert(m.hash, got);
+            let broken = broken(checks, m.holder, m.of, links.main(m.of), gd)?;
+            let (own, lazy) = match (own_gate(m.of), broken) {
+                (None, None) => {
+                    // A plain pickup's seat stands until its check is got.
+                    if !m.built() {
+                        seats.gates.insert(m.hash, got);
+                    }
+                    continue;
                 }
-                (Some(own), built) => {
-                    let lifted = shows::read(&own, gd)?;
-                    let program = match built {
-                        true => lifted,
-                        false => shows::and(lifted, not(by_name(&got, Op::Exp))),
-                    };
-                    seats.exps.push((risen(m.hash), program));
-                    seats.risen.insert(m.hash, risen(m.hash));
-                }
-            }
+                (Some(own), _) => (shows::read(&own, gd)?, false),
+                (_, Some(broken)) => (broken, true),
+            };
+            let program = match m.built() {
+                true => own,
+                false => shows::and(own, not(by_name(&got, Op::Exp))),
+            };
+            seats.exps.push((stands(m.hash), program));
+            seats.stands.insert(m.hash, (stands(m.hash), lazy));
         }
         Ok(seats)
     }
 
     /// Place each seat in `root`, a map's doc: a copy of its boulder, under
     /// its own hash and without what makes it a boulder (its drop, scale
-    /// and baked collision), standing until the check is got. Run before
-    /// the step gates and the fields, which give each seat its gate and its
-    /// pickup. Whether any was placed.
+    /// and baked collision) or what it stood on (a gate of the game's own,
+    /// which a cracked wall can carry: the Hyrule Castle garden's wall is
+    /// gone once Link owns a Great Fairy's Gift of Improved Spin, and a seat
+    /// standing on that would go with it, uncollected), standing until the
+    /// check is got. Run before the step gates and the fields, which give
+    /// each seat its gate and its pickup. Whether any was placed.
     pub fn place(&self, root: &mut Byml) -> Result<bool> {
         let Some(list) = checks::actor_list(root)? else {
             return Ok(false);
@@ -221,14 +308,19 @@ impl Seats {
             let mut seat = boulder.clone();
             rehash(&mut seat, hash)?;
             let map = seat.as_mut_map()?;
-            for key in [DYNAMIC, "Scale", checks::BAKED] {
+            // A seat stands by its own gate, never the one its holder stands
+            // on: the copy sheds that too, or the two fight.
+            for key in [DYNAMIC, "Scale", checks::BAKED, checks::PRESENCE] {
                 map.remove(key);
             }
             if let Some(gate) = self.gates.get(&hash) {
                 checks::gate(&mut seat, gate, true)?;
             }
-            if let Some(gate) = self.risen.get(&hash) {
-                checks::gate_eager(&mut seat, gate, false)?;
+            if let Some((gate, lazy)) = self.stands.get(&hash) {
+                match lazy {
+                    true => checks::gate(&mut seat, gate, false)?,
+                    false => checks::gate_eager(&mut seat, gate, false)?,
+                }
             }
             let [x, z] = aside(of);
             let by = [x, ground(of), z];
@@ -293,6 +385,14 @@ mod tests {
 
     fn dynamic(a: &Byml) -> Option<&Byml> {
         a.as_map().unwrap().get(DYNAMIC)
+    }
+
+    /// Whether placement `a`'s gate is read lazily: the actor is made and
+    /// taken away with the flag, rather than loaded asleep beside it.
+    fn lazy(a: &Byml) -> bool {
+        a.as_map().unwrap()["Presence"].as_map().unwrap()[field::IS_CHECK_LAZY.get()]
+            .as_bool()
+            .unwrap()
     }
 
     #[test]
@@ -381,7 +481,8 @@ mod tests {
             (root, exps)
         };
         let gate = |root: &Byml, k| {
-            let gate = presence_of(one(root, seat(rock, k))).unwrap();
+            let lies = one(root, seat(rock, k));
+            let gate = presence_of(lies).unwrap();
             assert!(!gate.negated);
             gate.flag
         };
@@ -390,14 +491,80 @@ mod tests {
         let (root, exps) = place(&HashMap::from([(rock, item::SHIELD_MIRROR.into())]));
         assert_eq!(exps[&gate(&root, 0)], lift);
         assert!(presence_of(one(&root, rock)).is_none(), "the rock stays");
+        assert!(!lazy(one(&root, seat(rock, 0))), "the rock hides its seat");
 
         let (root, exps) = place(&HashMap::new());
         assert_eq!(exps[&gate(&root, 0)], shows::and(lift.clone(), unpicked));
+        assert!(!lazy(one(&root, seat(rock, 0))), "the rock hides its seat");
 
         let (root, exps) = place(&HashMap::from([(rock, item::HOOKSHOT.into())]));
         for k in 0..2 {
             assert!(exps[&gate(&root, k)].starts_with(&lift));
         }
+    }
+
+    /// A cracked wall in Dodongo's Cavern's entrance room.
+    const WALL: u64 = Check::DodongosCavern1FEntranceWall.hash();
+
+    /// The wall stays where it stands and its seat lies where it stood,
+    /// physics off, under a fresh hash. The seat stands only once the wall
+    /// is broken: its gate is the hook's known Bool for the check, which
+    /// its known poll sets from the wall's own spot, and it goes once taken.
+    #[test]
+    fn a_walls_item_shows_once_the_wall_is_broken() {
+        let Some(romfs) = dev_dump() else { return };
+        let gd = GameData::load(&romfs).unwrap();
+        let checks = WALLS.checks(&romfs).unwrap();
+        let (steps, root, spots) = in_map(
+            &WALLS,
+            WALL,
+            &HashMap::new(),
+            Lines::climbing(),
+            &HashMap::new(),
+            None,
+        );
+        assert!(steps.copies.is_empty(), "the seat copies the wall");
+        let seats = Seats::new(
+            &checks,
+            &HashMap::new(),
+            Lines::climbing(),
+            &gd,
+            Links::apart(),
+        )
+        .unwrap();
+        let exps: HashMap<_, _> = steps.exps.into_iter().chain(seats.exps).collect();
+        // The wall itself is untouched.
+        let wall = one(&root, WALL);
+        assert_eq!(str_field(wall, GYAML), Some(actor::WALL_CRACK.get()));
+        assert!(presence_of(wall).is_none(), "the wall keeps standing");
+        // Its seat is the rupee it brings, lying where it stood.
+        let lies = one(&root, seat(WALL, 0));
+        assert_eq!(str_field(lies, GYAML), Some(item::OBJ_RUPEE_GREEN.get()));
+        for key in [DYNAMIC, "Scale", checks::BAKED] {
+            assert!(!lies.as_map().unwrap().contains_key(key), "{key}");
+        }
+        // It stands by the wall's break, read lazily so nothing shows
+        // through the gap, and goes once taken.
+        let gate = presence_of(lies).unwrap();
+        assert!(!gate.negated);
+        assert!(lazy(lies), "the seat lies in the open until the blast");
+        assert_eq!(
+            exps[&gate.flag],
+            shows::and(
+                by_name(&picked::known_flag(WALL), Op::Bool),
+                not(by_name(&picked::got(WALL), Op::Exp)),
+            )
+        );
+        // The wall lists a spot no take matches, which the known poll reads.
+        let spot = spots.iter().find(|s| s.placed == WALL).unwrap();
+        assert_eq!(
+            (spot.flag, spot.name, spot.held, spot.open),
+            (0, 0, 0, false)
+        );
+        assert_eq!(spot.known, murmur3(picked::known_flag(WALL)));
+        // Its seat's spot is the one a take ticks.
+        let seat_spot = spots.iter().find(|s| s.placed == seat(WALL, 0)).unwrap();
+        assert_eq!(seat_spot.flag, murmur3(picked::flag(WALL)));
     }
 
     /// The Fire Trial's lies clear of the silver rupee under its rock.
@@ -437,6 +604,80 @@ mod tests {
                 assert_eq!(resets[&keyed_as(c.hash)], resets[&KEYED.hash()]);
             }
         }
+    }
+
+    /// Every cracked wall's seat stands by its own gate, read lazily, so none
+    /// of them lies in the open from the start.
+    #[test]
+    fn every_walls_seat_stands_by_its_break() {
+        let Some(romfs) = dev_dump() else { return };
+        for c in WALLS.checks(&romfs).unwrap() {
+            let (_, root, _) = in_map(
+                &WALLS,
+                c.hash,
+                &HashMap::new(),
+                Lines::climbing(),
+                &HashMap::new(),
+                None,
+            );
+            let lies = one(&root, seat(c.hash, 0));
+            let gate = presence_of(lies)
+                .unwrap_or_else(|| panic!("{}'s seat stands from the start", c.hash));
+            assert_eq!(
+                (gate.flag, gate.negated),
+                (stands(seat(c.hash, 0)), false),
+                "{}",
+                c.hash
+            );
+            assert!(lazy(lies), "{}'s seat shows through the gap", c.hash);
+        }
+    }
+
+    /// The Hyrule Castle garden wall stands on a flag of the game's own: it's
+    /// gone once Link owns a Great Fairy's Gift of Improved Spin. Its seat
+    /// sheds that gate and stands by its own: the item shows once the wall is
+    /// broken or that flag takes it away, and stays until Link takes it.
+    #[test]
+    fn a_walls_seat_sheds_the_gate_its_wall_stands_on() {
+        let Some(romfs) = dev_dump() else { return };
+        let wall = Check::HCGardenWall.hash();
+        let check = WALLS
+            .checks(&romfs)
+            .unwrap()
+            .into_iter()
+            .find(|c| c.hash == wall)
+            .unwrap();
+        let doc = checks::load_banc(&romfs, &check.file).unwrap();
+        let own = presence_of(one(&doc.root, wall)).expect("the game takes this wall out itself");
+        assert!(own.negated);
+        assert!(
+            own.flag.ends_with(item::FAIRY_BLESS_MP.get()),
+            "{}",
+            own.flag
+        );
+        let (steps, root, _) = in_map(
+            &WALLS,
+            wall,
+            &HashMap::new(),
+            Lines::climbing(),
+            &HashMap::new(),
+            None,
+        );
+        assert!(steps.copies.is_empty(), "the seat copies the wall");
+        let lies = one(&root, seat(wall, 0));
+        let gate = presence_of(lies).unwrap();
+        assert!(!gate.negated);
+        assert_eq!(gate.flag, stands(seat(wall, 0)));
+        assert!(lazy(lies));
+        let gd = GameData::load(&romfs).unwrap();
+        let program = broken(&[check], actor::WALL_CRACK.get(), wall, wall, &gd).unwrap();
+        let gone = Presence {
+            negated: false,
+            ..own
+        };
+        let known = by_name(&picked::known_flag(wall), Op::Bool);
+        let open = shows::or(known, shows::read(&gone, &gd).unwrap());
+        assert_eq!(program, Some(open));
     }
 
     /// The table some boulders already name is the string the seed writes.

@@ -35,7 +35,7 @@ pub mod variants;
 
 use drops::own_drop;
 pub use foes::{MINI_BOSSES, SMALL, TOUGH};
-pub use seats::{BOULDERS, GOLD_ROCKS, RED_BOULDERS, SILVER_ROCKS};
+pub use seats::{BOULDERS, GOLD_ROCKS, RED_BOULDERS, SILVER_ROCKS, WALLS};
 pub use trees::{RUPEE_TREE, TREES};
 
 /// One kind of placed holder.
@@ -371,7 +371,7 @@ pub fn beaten(holder: &str) -> bool {
     )
 }
 
-const KINDS: [&Kind; 27] = [
+const KINDS: [&Kind; 28] = [
     &FREESTANDING,
     &SKULLTULAS,
     &BOSS_HEARTS,
@@ -398,6 +398,7 @@ const KINDS: [&Kind; 27] = [
     &RED_BOULDERS,
     &SILVER_ROCKS,
     &GOLD_ROCKS,
+    &WALLS,
     &SILVER,
 ];
 
@@ -458,6 +459,11 @@ impl Kind {
             (dynamic.and_then(|d| str_field(d, DROP_ACTOR))).filter(|d| !d.starts_with(ANIMAL));
         let table = dynamic.and_then(|d| str_field(d, fields::DROP_DROP_TABLE));
         if *self == TREES && !trees::dealt(hash_of(actor).unwrap_or_default(), table) {
+            return Ok(None);
+        }
+        // The walls the castle's fall at the end of the game features stay
+        // as its escape scene plays them.
+        if *self == WALLS && seats::in_escape(file) {
             return Ok(None);
         }
         // A tree already dropping an item of its own keeps it.
@@ -564,6 +570,7 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
         (new_game.on.has(Setting::Rocks), &RED_BOULDERS),
         (new_game.on.has(Setting::Rocks), &SILVER_ROCKS),
         (new_game.on.has(Setting::Rocks), &GOLD_ROCKS),
+        (new_game.on.has(Setting::SmashableWalls), &WALLS),
         (new_game.on.has(Setting::Grass), &GRASS),
         (new_game.on.has(Setting::TallGrass), &TALL_GRASS),
         (new_game.on.has(Setting::FieldGrass), &FIELD_GRASS),

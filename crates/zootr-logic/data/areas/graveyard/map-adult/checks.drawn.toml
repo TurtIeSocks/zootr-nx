@@ -299,3 +299,15 @@ hash = 9213188893035390530
 needs = "zeldas-lullaby and defeat"
 why = "in the Royal Family's Tomb's first hall, which Zelda's Lullaby opens"
 guess = true
+
+# The cracked wall itself (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 9366825990748670811
+part = "ay"
+needs = "smash"
+why = "the cracked wall in the Fairy Fountain's mouth, under the first row's grave with flowers"
+evidence = [
+    "guides (raw/ign/grottos.md:145-149): the second gravestone in the first row, with flowers before it, is pulled from behind. Inside, a cracked wall takes a Bomb, and behind it is a Fairy Fountain",
+    "game data: Wall Crack 9366825990748670811 at 3.9, 83.9, 27.0, 1.5 m from the fountain's spot",
+]

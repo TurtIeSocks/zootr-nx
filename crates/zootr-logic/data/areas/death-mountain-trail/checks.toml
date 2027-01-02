@@ -414,3 +414,16 @@ name = "DMT Dodongo Grotto Child Baby Dodongo 4"
 [[check]]
 hash = 8945292759845040570
 name = "DMT Dodongo Grotto Child Baby Dodongo 5"
+
+# Smashable Walls (setting:smashable-walls). Numbered west to east.
+[[check]]
+hash = 1600448280623797586
+name = "DMT Near Kakariko Wall"
+
+[[check]]
+hash = 12869454506934697528
+name = "DMT Chest Wall" # guess: the wall beside the DMT Chest
+
+[[check]]
+hash = 9992988226173974680
+name = "DMT Great Fairy Fountain Wall"

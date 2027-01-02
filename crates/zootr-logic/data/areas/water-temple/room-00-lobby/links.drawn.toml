@@ -218,6 +218,24 @@ evidence = [
 guess = true
 
 [[link]]
+to = "f"
+needs = "water:low"
+via = "walk"
+why = "at the low water, over the drained floor to the pillar's south side: under water Link swings and sets nothing at the wall there"
+evidence = [
+    "playtest 2026-12-25, a slot: at the high water, in the Iron Boots before this wall, the Megaton Hammer and the sword swung nothing and the wall stood",
+    "playtest 2027-01-02: at the low water Link stood dry before the wall, and one hammer swing broke it",
+]
+
+[[link]]
+from = "f"
+to = "a"
+needs = "always"
+via = "walk"
+why = "back over the floor"
+guess = true
+
+[[link]]
 from = "e"
 to = "a"
 needs = "always"

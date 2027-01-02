@@ -26,3 +26,14 @@ guess = true
 [[check]]
 hash = 6700591555232058694
 guess = true
+
+# The cracked wall itself (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 17083279122721616239
+needs = "smash"
+why = "the cracked wall on the room's side"
+evidence = [
+    "game data: Spirit Temple Crack Wall A 02 17083279122721616239 at -10.6, 157.1, -27.5, on this room's floor",
+]
+guess = true

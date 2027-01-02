@@ -310,3 +310,8 @@ name = "Graveyard Royal Familys Tomb Child Keese 3"
 [[check]]
 hash = 3495987026022822138
 name = "Graveyard Royal Familys Tomb Child Keese 4"
+
+# Smashable Walls (setting:smashable-walls).
+[[check]]
+hash = 9366825990748670811
+name = "Graveyard Fairy Fountain Wall" # guess: the fairy fountain's base stands 1.7 m off

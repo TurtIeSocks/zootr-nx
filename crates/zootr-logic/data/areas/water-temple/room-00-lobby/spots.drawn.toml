@@ -31,6 +31,16 @@ evidence = [
     "game data: the ledge's pots stand at y 124.8, 5.9 m over the high water",
 ]
 
+# The cracked wall is broken at the low water alone. A part of its own keeps
+# that from the pool's other checks, which every level reaches.
+[[part]]
+key = "f"
+at = "-4.5,100.0,12.6"
+why = "the drained floor before the cracked wall on the pillar's south side on 1F"
+evidence = [
+    "game data: Water Temple Crack Wall A 01 8886778375471620346 at -4.5, 100.0, 11.6; the water stands at 96.6 at the low level and 111.0 at the middle",
+]
+
 [[arrival]]
 hash = 0x2c8af39f
 name = "Water Temple Water Temple From Lake Hylia"
@@ -50,6 +60,10 @@ name = "Hyrule Field Adult Outside Of Water Temple"
 [[part-name]]
 part = "a"
 name = "the pool round the central pillar, at whatever level the water stands"
+
+[[part-name]]
+part = "f"
+name = "the drained floor before the cracked wall on the pillar's south side"
 
 [[part-name]]
 part = "b"

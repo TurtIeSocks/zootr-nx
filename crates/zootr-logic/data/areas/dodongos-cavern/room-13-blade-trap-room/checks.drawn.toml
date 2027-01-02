@@ -59,3 +59,22 @@ guess = true
 hash = 12161709650443144121
 part = "b"
 guess = true
+
+# The cracked walls themselves (Smashable Walls, setting:smashable-walls),
+# west to east.
+
+[[check]]
+hash = 13202633467597206724
+needs = "smash"
+why = "the cracked wall behind the Bomb Bag chest, onto the far bridge over the skull"
+evidence = [
+    "game data: Wall Crack 13202633467597206724 at 30.2, 115.0, -23.0; the room's Bomb Flower grows 22.1 m off in a straight line, on a platform below it",
+]
+
+[[check]]
+hash = 4510904998256755578
+needs = "push and (smash or goron-bracelet)"
+why = "the cracked wall at the top of the broken ladder, opened by a bomb, the hammer or the Bomb Flower on the platform beside it; the box under the ladder is pushed to climb it"
+evidence = [
+    "game data: Wall Crack 4510904998256755578 at 56.8, 114.8, -7.8, with Bomb Flower A 03 2675786713662170296 8.6 m off",
+]

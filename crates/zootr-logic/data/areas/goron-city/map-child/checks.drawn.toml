@@ -384,3 +384,41 @@ guess = true
 hash = 13752329688808041417
 part = "p"
 guess = true
+
+# The cracked walls (Smashable Walls, setting:smashable-walls): the four on
+# the middle floor, west to east, and the one on the lower floor.
+
+[[check]]
+hash = 3921114376291107533
+part = "o"
+needs = "smash"
+why = "the cracked wall on the middle floor's west side"
+guess = true
+
+[[check]]
+hash = 13998689331476538657
+part = "o"
+needs = "smash"
+why = "the cracked wall on the middle floor, west of the well"
+guess = true
+
+[[check]]
+hash = 13982487283639748188
+part = "o"
+needs = "smash"
+why = "the cracked wall on the middle floor, by the well"
+guess = true
+
+[[check]]
+hash = 8707685800385094154
+part = "o"
+needs = "smash"
+why = "the cracked wall on the middle floor's east side"
+guess = true
+
+[[check]]
+hash = 12783164907437496571
+part = "l"
+needs = "smash"
+why = "the cracked wall on the lower floor, in the child's map alone"
+guess = true

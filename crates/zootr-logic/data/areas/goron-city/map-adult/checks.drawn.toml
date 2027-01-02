@@ -339,3 +339,34 @@ guess = true
 hash = 16929684490549965748
 part = "q"
 guess = true
+
+# The cracked walls on the middle floor (Smashable Walls,
+# setting:smashable-walls), west to east.
+
+[[check]]
+hash = 3921114376291107533
+part = "p"
+needs = "smash"
+why = "the cracked wall on the middle floor's west side"
+guess = true
+
+[[check]]
+hash = 13998689331476538657
+part = "p"
+needs = "smash"
+why = "the cracked wall on the middle floor, west of the well"
+guess = true
+
+[[check]]
+hash = 13982487283639748188
+part = "p"
+needs = "smash"
+why = "the cracked wall on the middle floor, by the well"
+guess = true
+
+[[check]]
+hash = 8707685800385094154
+part = "p"
+needs = "smash"
+why = "the cracked wall on the middle floor's east side"
+guess = true

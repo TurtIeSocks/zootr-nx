@@ -283,3 +283,14 @@ part = "b"
 needs = "defeat and kill-bubble-blue-far"
 why = "it leaps out of the lava, past a blade's reach"
 guess = true
+
+# The cracked wall itself (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 18030667990041421780
+part = "aj"
+needs = "smash"
+why = "the cracked wall in the Great Fairy Fountain's mouth, on the crater's ledge"
+evidence = [
+    "game data: WallCrack 18030667990041421780 at 42.9, 131.7, 37.0, 1.5 m from the ledge's spot",
+]

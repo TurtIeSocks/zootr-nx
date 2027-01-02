@@ -9,7 +9,7 @@ pub enum Filler {
     Signs,
     /// A bush, or a tree with no item of its own.
     Plants,
-    /// A boulder, a silver rock or a gold rock.
+    /// A boulder, a silver rock, a gold rock or a cracked wall.
     Rocks,
     /// A pot, crate, small rock, shrub or beehive with no set drop.
     Drops,

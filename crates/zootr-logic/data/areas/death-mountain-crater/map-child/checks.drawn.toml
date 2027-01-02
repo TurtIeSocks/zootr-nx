@@ -324,3 +324,14 @@ guess = true
 hash = 17315029842371659800
 part = "o"
 guess = true
+
+# The cracked wall itself (Smashable Walls, setting:smashable-walls).
+
+[[check]]
+hash = 18030667990041421780
+part = "af"
+needs = "smash"
+why = "the cracked wall in the Great Fairy Fountain's mouth, on the crater's ledge"
+evidence = [
+    "game data: WallCrack 18030667990041421780 at 42.9, 131.7, 37.0, 1.5 m from the ledge's spot",
+]
