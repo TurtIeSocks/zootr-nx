@@ -310,6 +310,7 @@ mod tests {
             at: [0.0; 3],
             floor: None,
             room: None,
+            stands_in: None,
         }
     }
 

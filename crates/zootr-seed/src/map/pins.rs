@@ -2,7 +2,7 @@
 //! outside it, and the floor each dungeon check sits on.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use anyhow::{Context, Result};
 use ounce_formats::{BymlDoc, Fields};
@@ -10,12 +10,14 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use crate::actors::float;
+use crate::area_volumes::Regions;
 use crate::checks::{ItemCheck, banc_area};
 use crate::dungeon::Dungeon;
 use crate::generate::{Report, Spot};
 use crate::gifts::first_of;
 use crate::hints::{Stand, Teller};
 use crate::known::{AreaName, FlowName, MapName, actor, map, scene};
+use crate::per_dump::PerDump;
 use crate::placed::Map;
 use zootr_logic::shape::cached;
 
@@ -97,6 +99,13 @@ pub struct Pin {
     /// room's past its picture's edge. It draws there alone, where it
     /// stands, and its map's picture shows the room's badge instead.
     pub room: Option<String>,
+    /// The pause map's area it stands in, where its map holds several (the
+    /// field's holds the lake and the ranch): what the game's own
+    /// `LocationArea` volumes name at it. None where its map holds one area,
+    /// or it draws on a room plan.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "specta", specta(type = Option<String>))]
+    pub stands_in: Option<String>,
 }
 
 impl Pin {
@@ -123,6 +132,10 @@ pub struct HintPin {
     pub floor: Option<String>,
     /// The room plan it draws on, as a check's ([`Pin::room`]).
     pub room: Option<String>,
+    /// The pause map's area it stands in, as a check's ([`Pin::stands_in`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "specta", specta(type = Option<String>))]
+    pub stands_in: Option<String>,
 }
 
 /// A dungeon's front door, where it stands.
@@ -160,7 +173,30 @@ pub fn pins_on(
             p.floor = floors.get(room).map(|f| f.of(p.hash, p.at[1]));
         }
     }
+    for p in &mut pins {
+        p.stands_in = standing_in(romfs, &p.map, p.at, p.room.as_deref())?;
+    }
     Ok(pins)
+}
+
+/// The area the spot `at` stands in, on a map the pause map splits between
+/// areas (the field's, holding the lake and the ranch), so each area's map
+/// shows what's its own alone. A spot in a room plan draws on that plan, and
+/// a map holding one area names none.
+pub(super) fn standing_in(
+    romfs: &Romfs,
+    map: &str,
+    at: [f32; 3],
+    room: Option<&str>,
+) -> Result<Option<String>> {
+    static SPLIT: PerDump<Arc<HashMap<MapName, Regions>>> = PerDump::new();
+    let split = SPLIT.get(romfs, || Ok(Arc::new(Regions::all(romfs)?)))?;
+    Ok(match room {
+        Some(_) => None,
+        None => (split.get(&MapName::of(map)))
+            .and_then(|r| r.at(at))
+            .map(str::to_owned),
+    })
 }
 
 /// [`pins_on`], each check where it stands: the grottos' in their rooms,
@@ -230,6 +266,7 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
                         at,
                         floor,
                         room: (grottos.check(&map, spot.hash)).or_else(|| grottos.under(&map, at)),
+                        stands_in: None,
                     });
                 }
             }
@@ -342,6 +379,7 @@ pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Hin
                     area: area.to_owned(),
                     at,
                     floor: floors.get(on).map(|f| f.at(at[1])),
+                    stands_in: standing_in(romfs, map.get(), at, room.as_deref())?,
                     room,
                 });
             }
@@ -373,22 +411,26 @@ pub fn tellers(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Hi
     let mut out = Vec::new();
     for teller in Teller::ALL {
         for (area, stand) in teller.stands {
-            let pin = |map: &str, at: [f32; 3], floor, room| HintPin {
+            let pin = |map: &str, at: [f32; 3], floor, room, stands_in| HintPin {
                 name: teller.name.to_owned(),
                 map: map.to_owned(),
                 area: area.to_string(),
                 at,
                 floor,
                 room,
+                stands_in,
             };
             match stand {
-                Stand::Placed(hash) => out.extend(
-                    (placed.iter().filter(|q| q.hash == *hash))
-                        .map(|q| pin(&q.map, q.at, q.floor.clone(), q.room.clone())),
-                ),
+                Stand::Placed(hash) => {
+                    out.extend((placed.iter().filter(|q| q.hash == *hash)).map(|q| {
+                        let (floor, room) = (q.floor.clone(), q.room.clone());
+                        pin(&q.map, q.at, floor, room, q.stands_in.clone())
+                    }))
+                }
                 Stand::Ours(map, at) => {
                     let floor = floors.get(map.get()).map(|f| f.at(at[1]));
-                    out.push(pin(map.get(), *at, floor, None));
+                    let stands_in = standing_in(romfs, map.get(), *at, None)?;
+                    out.push(pin(map.get(), *at, floor, None, stands_in));
                 }
             }
         }
@@ -805,6 +847,89 @@ mod tests {
             let at = regions.get(&MapName::of(&p.map)).and_then(|r| r.at(p.at));
             assert_eq!(at, Some("LonLonRanch"), "{p:?}");
         }
+    }
+
+    /// The field's map holds the lake and the ranch: each of its pins names
+    /// the area its spot stands in, so each area's map shows its own checks
+    /// alone. A pin in a room plan, and one on a map holding one area, name
+    /// none.
+    #[test]
+    fn a_pin_on_a_map_holding_several_areas_names_the_one_it_stands_in() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let floors = dungeon_floors(&romfs).unwrap();
+        let pins = pins_on(&romfs, &floors, &every_check(&romfs).unwrap()).unwrap();
+        let field = [map::HYRULE_FIELD_CHILD.get(), map::HYRULE_FIELD_ADULT.get()];
+        let on = |map: &str| -> Vec<&Pin> {
+            pins.iter()
+                .filter(move |p| p.map == map && p.room.is_none())
+                .collect()
+        };
+        let unnamed: Vec<&Pin> = field
+            .iter()
+            .flat_map(|m| on(m))
+            .filter(|p| p.stands_in.is_none())
+            .collect();
+        assert!(unnamed.is_empty(), "no area named: {unnamed:?}");
+        let named: BTreeSet<&str> = field
+            .iter()
+            .flat_map(|m| on(m))
+            .filter_map(|p| p.stands_in.as_deref())
+            .collect();
+        assert_eq!(
+            named,
+            BTreeSet::from(["HyruleField", "LakeHylia", "LonLonRanch"])
+        );
+        let area_of = |prefix: &str| -> BTreeSet<&str> {
+            field
+                .iter()
+                .flat_map(|m| on(m))
+                .filter(|p| crate::check_names::of(p.hash).is_some_and(|n| n.starts_with(prefix)))
+                .filter_map(|p| p.stands_in.as_deref())
+                .collect()
+        };
+        for (prefix, area) in [
+            ("LH ", "LakeHylia"),
+            ("LLR ", "LonLonRanch"),
+            ("HF ", "HyruleField"),
+        ] {
+            assert_eq!(area_of(prefix), BTreeSet::from([area]), "{prefix}");
+        }
+        assert!(
+            pins.iter()
+                .filter(|p| p.room.is_some())
+                .all(|p| p.stands_in.is_none()),
+            "a room plan's pin names an area",
+        );
+        let forest: Vec<&Pin> = pins
+            .iter()
+            .filter(|p| p.map == map::KOKIRI_FOREST_CHILD.get())
+            .collect();
+        assert!(
+            forest.iter().all(|p| p.stands_in.is_none()),
+            "a map holding one area named one"
+        );
+    }
+
+    /// A gossip stone names its area as a check does.
+    #[test]
+    fn a_stone_on_a_map_holding_several_areas_names_the_one_it_stands_in() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let stones = stones(&romfs, &dungeon_floors(&romfs).unwrap()).unwrap();
+        let named = |map: &str| -> BTreeSet<Option<&str>> {
+            (stones.iter())
+                .filter(|s| s.map == map && s.room.is_none())
+                .map(|s| s.stands_in.as_deref())
+                .collect()
+        };
+        let field = named(map::HYRULE_FIELD_CHILD.get());
+        assert!(field.contains(&Some("LakeHylia")), "{field:?}");
+        assert!(!field.contains(&None), "{field:?}");
+        let forest = named(map::KOKIRI_FOREST_CHILD.get());
+        assert_eq!(forest, BTreeSet::from([None]));
     }
 
     #[test]

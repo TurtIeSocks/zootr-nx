@@ -145,12 +145,27 @@ export function picturesOf(state: MapState, level: Level): string[] {
   return floors.find((f) => f.label === level.floor)?.layers ?? [];
 }
 
+/** Whether `pin` stands in `area`: on a map several areas draw (the field's,
+ * holding the lake and the ranch) the game's own volumes name which area a
+ * pin stands in, and only that area shows it. Where no area draws the map
+ * under that name (the Temple of Time in the Market's), each of the map's
+ * areas does. A pin on a map holding one area names none. */
+function standsIn(state: MapState, area: Area, age: 0 | 1, pin: Placed) {
+  const at = pin.stands_in;
+  return (
+    !at ||
+    at === area.name ||
+    !state.areas.some((a) => a.name === at && a.maps[age] === area.maps[age])
+  );
+}
+
 /** Whether `pin` shows on `area` at `age`: in its map and its room plan
- * (one in a room shows on its room's plan alone), and in its frame or on
- * one of its drawn floors. */
+ * (one in a room shows on its room's plan alone), standing in it where areas
+ * share the map, and in its frame or on one of its drawn floors. */
 function shows(state: MapState, area: Area, age: 0 | 1, pin: Placed) {
   if (area.maps[age] !== pin.map) return false;
   if (pin.room !== (isRoom(area) ? area.name : null)) return false;
+  if (!standsIn(state, area, age, pin)) return false;
   if (isDungeon(area))
     return (state.floors[area.pictures[0]] ?? []).some(
       (f) => f.label === pin.floor,
@@ -163,7 +178,7 @@ function shows(state: MapState, area: Area, age: 0 | 1, pin: Placed) {
 const hashesOf = (p: Pin) => [p.hash, ...(p.also ?? [])];
 
 /** Anything placed on a map: a check's pin or a hint's. */
-type Placed = Pick<Pin, "map" | "at" | "floor" | "room">;
+type Placed = Pick<Pin, "map" | "at" | "floor" | "room" | "stands_in">;
 
 /** The hints told on `level`. */
 export function hintsOn(state: MapState, level: Level): HintPin[] {

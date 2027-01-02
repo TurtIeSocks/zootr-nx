@@ -2613,6 +2613,8 @@ export type HintPin = {
 	floor: string | null,
 	/**  The room plan it draws on, as a check's ([`Pin::room`]). */
 	room: string | null,
+	/**  The pause map's area it stands in, as a check's ([`Pin::stands_in`]). */
+	stands_in?: string | null,
 };
 
 /**  One thing a read hint says: a stone says one, an altar one an item. */
@@ -3579,6 +3581,13 @@ export type Pin = {
 	 *  stands, and its map's picture shows the room's badge instead.
 	 */
 	room: string | null,
+	/**
+	 *  The pause map's area it stands in, where its map holds several (the
+	 *  field's holds the lake and the ranch): what the game's own
+	 *  `LocationArea` volumes name at it. None where its map holds one area,
+	 *  or it draws on a room plan.
+	 */
+	stands_in?: string | null,
 };
 
 /**  The check's place: a dungeon or an area. */

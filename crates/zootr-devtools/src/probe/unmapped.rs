@@ -328,6 +328,7 @@ mod tests {
             at,
             floor: floor.map(str::to_owned),
             room: None,
+            stands_in: None,
         }
     }
 
