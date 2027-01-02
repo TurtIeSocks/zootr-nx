@@ -110,7 +110,8 @@ impl Blow {
             _ if pickups::BUTTERFLIES.places(holder) => Some(Blow::Stick),
             _ if pickups::BOULDERS.places(holder) => Some(Blow::Bomb),
             _ if pickups::RED_BOULDERS.places(holder) => Some(Blow::Hammer),
-            _ if pickups::seats::places(holder) => Some(Blow::Lift),
+            _ if pickups::SILVER_ROCKS.places(holder) => Some(Blow::Lift),
+            _ if pickups::GOLD_ROCKS.places(holder) => Some(Blow::Lift),
             _ => pickups::beaten(holder).then_some(Blow::Life),
         }
     }
@@ -926,6 +927,10 @@ mod tests {
         ] {
             let Some(name) = rock.find() else { return };
             assert_eq!(Blow::on(name), Some(by), "{name}");
+        }
+        for wall in pickups::WALLS.actors {
+            let Some(name) = wall.find() else { return };
+            assert_eq!(Blow::on(name), None, "{name} can't be lifted");
         }
         assert_eq!(Blow::Hammer.child(), Some(false), "only an adult swings it");
         assert_eq!(Blow::Bomb.child(), None);
