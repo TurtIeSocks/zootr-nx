@@ -117,6 +117,7 @@ pub mod start_card;
 pub mod start_edits;
 pub mod statues;
 pub mod story_mutes;
+pub mod sun_door;
 pub mod thaw;
 pub mod time_savers;
 pub mod trade_chain;

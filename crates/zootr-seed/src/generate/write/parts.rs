@@ -447,6 +447,7 @@ impl<'a> Parts<'a> {
             woods_tunnel::write(romfs, builder)?;
             crate::standins::touch::write(romfs, builder)?;
             crate::silver::hold::write(romfs, builder)?;
+            crate::sun_door::write(romfs, builder)?;
         }
         crate::left_alive::write(romfs, builder, new_game)?;
         crate::moat::write(romfs, builder, new_game)?;

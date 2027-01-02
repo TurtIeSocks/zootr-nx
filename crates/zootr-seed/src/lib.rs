@@ -28,8 +28,8 @@ use zootr_edits::{
     jabu_mood, jabu_mouth, jabu_wall, left_alive, lizalfos, masks, mido, moat, narrowing, navi,
     picked, pickups, pool, presets, rescue, retry, return_prompt, rolled_warps, running_man, sages,
     scrubs, sheik_crater, shops, shortcuts, signs, silver, spawn, spots, start_card, start_edits,
-    statues, story_mutes, thaw, time_savers, trade_chain, trap_chests, water_temple, woods_tunnel,
-    wrapper,
+    statues, story_mutes, sun_door, thaw, time_savers, trade_chain, trap_chests, water_temple,
+    woods_tunnel, wrapper,
 };
 use zootr_game::{
     actors, checks, copies, events, flows, game, gamedata, known, logging, names, per_dump,

@@ -2,6 +2,18 @@
 # 2026-12-25).
 
 [[link]]
+to = 6
+needs = "always"
+via = "door"
+why = "back into the Lizalfos sun room: its shutter stands unlocked on the hall side whatever the sun switch says, so a Link who came in from the gauntlets block can take the way back"
+evidence = [
+    "game data: the room's prefab runs Spirit Temple Switch Shutter Large With Lock Set 5539, which takes both sides' locks from the latch on flag #eaa23cd1 and deletes its PlusZ lattice: the hall side shows no bars and offers no Open until the sun lights the switch (#2630)",
+    "Ship: the statue room's way back to the sun room asks nothing, where its way in asks explosives",
+    "ours: the hall side stands unlocked whatever the sun says (zootr-edits/src/sun_door.rs)",
+]
+guess = true
+
+[[link]]
 to = 8
 needs = "climb and flag:#e9f2539b"
 via = "walk"

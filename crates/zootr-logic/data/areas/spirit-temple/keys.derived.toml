@@ -34,14 +34,45 @@ needs = "(keys:spirit-temple:4 and silver-gauntlets) or keys:spirit-temple:5"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
 
 [[part]]
-part = "5b"
+part = "1"
+needs = "defeat:#6f951499 or keys:spirit-temple:5"
+why = ""
+
+[[part]]
+part = "5"
+era = "child"
+needs = "defeat:#6f951499 or keys:spirit-temple:5"
+why = ""
+
+[[part]]
+part = "5"
+era = "adult"
 needs = "keys:spirit-temple:5"
 why = "the door from 13 to 17, the door from 7b to 20, the door from 10 to 11, the door from 21 to 21b first, then out of reach"
 
 [[part]]
+part = "5b"
+era = "child"
+needs = "(setting:dungeon-shortcuts and ((keys:spirit-temple:2 and defeat:#6f951499 and climb and push and silver-gauntlets) or (keys:spirit-temple:3 and climb and push and silver-gauntlets) or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and ((keys:spirit-temple:1 and defeat:#6f951499 and climb and push and silver-gauntlets) or (keys:spirit-temple:3 and climb and push and silver-gauntlets) or keys:spirit-temple:5))"
+why = "no order spends a key before it's out of reach. With the dungeon shortcuts open: the door from 10 to 11 first, then out of reach"
+
+[[part]]
+part = "5b"
+era = "adult"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and keys:spirit-temple:3)"
+why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
+
+[[part]]
 part = "6"
-needs = "keys:spirit-temple:5"
-why = "the door from 13 to 17, the door from 7b to 20, the door from 10 to 11, the door from 21 to 21b first, then out of reach"
+era = "child"
+needs = "(setting:dungeon-shortcuts and ((keys:spirit-temple:2 and defeat:#6f951499 and push and silver-gauntlets and kill-skullwalltula-far and defeat:13262865295435100603 and defeat:4862660305339281406) or (keys:spirit-temple:3 and push and silver-gauntlets) or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and ((keys:spirit-temple:1 and defeat:#6f951499 and push and silver-gauntlets and kill-skullwalltula-far and defeat:13262865295435100603 and defeat:4862660305339281406) or (keys:spirit-temple:3 and push and silver-gauntlets) or keys:spirit-temple:5))"
+why = "no order spends a key before it's out of reach. With the dungeon shortcuts open: the door from 10 to 11 first, then out of reach"
+
+[[part]]
+part = "6"
+era = "adult"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and keys:spirit-temple:3)"
+why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
 
 [[part]]
 part = "7"
