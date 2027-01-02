@@ -144,6 +144,8 @@ pub fn drops(check: &ItemCheck) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::{BTreeMap, BTreeSet};
+
     use oot_api::Holds;
     use ounce_formats::Fields;
 
@@ -183,33 +185,47 @@ mod tests {
             actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE,
             actor::FLD_OBJ_AIR_WALL_HIDING_HOLE_COVER,
         ];
+        let rocks: Vec<_> = (SEATED.iter())
+            .flat_map(|kind| {
+                kind.checks(&romfs)
+                    .unwrap()
+                    .into_iter()
+                    .map(move |c| (kind, c))
+            })
+            .collect();
+        // Each file is read once, and a map's grotto holes may stand in its
+        // other file.
+        let files: BTreeSet<String> = (rocks.iter())
+            .flat_map(|(_, c)| [c.file.clone(), crate::placed::twin(&c.file)])
+            .collect();
+        let docs: BTreeMap<_, _> = (files.into_iter())
+            .map(|f| {
+                let doc = checks::load_banc(&romfs, &f).unwrap();
+                (f, doc)
+            })
+            .collect();
         let mut found = Vec::new();
-        for kind in SEATED {
-            for check in kind.checks(&romfs).unwrap() {
-                let doc = checks::load_banc(&romfs, &check.file).unwrap();
-                let rock = (checks::actors(&doc.root).unwrap().iter())
-                    .find(|a| hash_of(a) == Some(check.hash))
-                    .unwrap();
-                let at = checks::vec3(rock, TRANSLATE).unwrap();
-                // A map's grotto holes may stand in its other file.
-                let files = [check.file.clone(), crate::placed::twin(&check.file)];
-                let over = (files.iter())
-                    .map(|f| checks::load_banc(&romfs, f).unwrap())
-                    .any(|other| {
-                        (checks::actors(&other.root).unwrap().iter())
-                            .filter(|a| holes.iter().any(|h| str_field(a, GYAML) == Some(h.get())))
-                            .filter_map(|a| checks::vec3(a, TRANSLATE))
-                            .any(|h| ounce_formats::vec3::dist(h, at) < 1.0)
-                    });
-                if DROPPING.contains(&kind) {
-                    let table = rock
-                        .look(DYNAMIC)
-                        .and_then(|d| str_field(d, field::DROP_DROP_TABLE.get()));
-                    assert_eq!(over, table == Some("None"), "{}", check.hash);
-                }
-                if over {
-                    found.push(check.hash);
-                }
+        for (kind, check) in rocks {
+            let rock = (checks::actors(&docs[&check.file].root).unwrap().iter())
+                .find(|a| hash_of(a) == Some(check.hash))
+                .unwrap();
+            let at = checks::vec3(rock, TRANSLATE).unwrap();
+            let over = [&check.file, &crate::placed::twin(&check.file)]
+                .into_iter()
+                .any(|f| {
+                    (checks::actors(&docs[f].root).unwrap().iter())
+                        .filter(|a| holes.iter().any(|h| str_field(a, GYAML) == Some(h.get())))
+                        .filter_map(|a| checks::vec3(a, TRANSLATE))
+                        .any(|h| ounce_formats::vec3::dist(h, at) < 1.0)
+                });
+            if DROPPING.contains(kind) {
+                let table = rock
+                    .look(DYNAMIC)
+                    .and_then(|d| str_field(d, field::DROP_DROP_TABLE.get()));
+                assert_eq!(over, table == Some("None"), "{}", check.hash);
+            }
+            if over {
+                found.push(check.hash);
             }
         }
         found.sort_unstable();
