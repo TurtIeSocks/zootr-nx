@@ -2,9 +2,11 @@
 //! copy of the small key that answers to its own name, its pouch row a
 //! plain item, its get naming its puzzle, and the credit that moves the
 //! puzzle's count. A rupee shows the silver rupee's own model, a pouch
-//! the Kokiri Wallet painted silver.
+//! the Kokiri Wallet painted silver, and each counts beside an icon of its
+//! own, painted silver from the dump's icon of its kind.
 
-use anyhow::Result;
+use anyhow::{Context, Result};
+use ounce_formats::{Texture, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
@@ -14,8 +16,9 @@ use crate::holders::silver::{
 };
 use crate::keys::SMALL;
 use crate::known::{ItemName, actor, item};
-use crate::paint::{Color, Host, Look};
-use crate::paths::model_path;
+use crate::made::write_icon;
+use crate::paint::{Color, Host, Look, tint};
+use crate::paths::{icon_path, model_path};
 use crate::settings::{SilverMode, SilverModes};
 use crate::text::{Copies, CopyLine, Says};
 
@@ -70,7 +73,8 @@ fn shows(token: &ActorPack, is_pouch: bool) -> Result<Shows<'_>> {
 }
 
 /// Writes each copy `modes` deal, and the pouch's model when one's a pouch.
-/// Its ammo counter counts to all the rupees its puzzle has.
+/// Its ammo counter counts to all the rupees its puzzle has, beside the
+/// copy's icon.
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
@@ -107,8 +111,28 @@ pub fn write_copies(
     for (name, is_pouch) in copies {
         let shows = shows(&token, is_pouch)?;
         copies::copy_showing(builder, tables, &chest, name, &shows, AnswersTo::Itself)?;
+        let like = icon_path(icon_like(is_pouch));
+        write_icon(romfs, builder, name, &like, silver)
+            .with_context(|| format!("{name}'s icon"))?;
     }
     Ok(())
+}
+
+/// The dump icon a copy's counter icon is painted from. A pouch shows the
+/// Kokiri Wallet, so it takes that one. The silver rupee has no icon in the
+/// dump, so a rupee takes the Green Rupee's.
+fn icon_like(is_pouch: bool) -> &'static ItemName {
+    match is_pouch {
+        true => item::WALLET_SMALL,
+        false => item::OBJ_RUPEE_GREEN,
+    }
+}
+
+/// The icon file `like`, its texels in [`SILVER`].
+fn silver(like: &[u8]) -> Result<Texture> {
+    let mut icon = top_level(like)?;
+    tint(&mut icon.rgba, SILVER);
+    Ok(icon)
 }
 
 /// The pack a copy is built as, the same as [`write()`] writes it, for a
@@ -282,6 +306,56 @@ mod tests {
             let cap = row.get(field::FIXED_MAX_NUM.get()).unwrap();
             assert_eq!(cap.as_i32().unwrap(), 5, "{copy}");
             assert!(row.contains_key(field::SMALL_BAG_ACTOR.get()), "{copy}");
+        }
+    }
+
+    /// The counter draws an icon beside its count, by the item's own name,
+    /// which the dump has none of: each copy gets one, painted silver from the
+    /// dump's icon of its kind.
+    #[test]
+    fn each_copy_counts_beside_an_icon_of_its_own() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("zootr-silver-icons");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        write(&romfs, &mut builder, &mut tables, &one_pouch()).unwrap();
+        builder.finish().unwrap();
+        let dump = |name: &ItemName| top_level(&romfs.read(&icon_path(name)).unwrap()).unwrap();
+        let built = |name: &ItemName| {
+            top_level(&crate::game::read_built(&romfs, &dir, &icon_path(name))).unwrap()
+        };
+        let mean = |t: &Texture| -> [u64; 4] {
+            let n = (t.rgba.len() / 4) as u64;
+            let sum = |i| t.rgba.chunks(4).map(|px| px[i] as u64).sum::<u64>() / n;
+            [sum(0), sum(1), sum(2), sum(3)]
+        };
+        for (copy, like) in [
+            (rupee(2), item::OBJ_RUPEE_GREEN),
+            (pouch(3), item::WALLET_SMALL),
+        ] {
+            let (source, ours) = (dump(like), built(&copy));
+            assert_eq!(
+                (ours.width, ours.height),
+                (source.width, source.height),
+                "{copy}"
+            );
+            let mut want = source.clone();
+            tint(&mut want.rgba, SILVER);
+            let (ours, want, was) = (mean(&ours), mean(&want), mean(&source));
+            // The icon file is re-encoded as it's written, so each channel is
+            // checked by its average over the picture. Its alpha is the
+            // source's: the copy keeps the shape it's painted from.
+            let near = |a: u64, b: u64| a.abs_diff(b) <= 12;
+            assert!(
+                (0..4).all(|i| near(ours[i], want[i])),
+                "{copy} isn't {like} in silver"
+            );
+            assert!(
+                (0..3).any(|i| !near(was[i], want[i])),
+                "{like} in silver is its own color"
+            );
         }
     }
 
