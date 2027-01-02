@@ -1,117 +1,33 @@
 //! Quiet Navi: the talks Navi starts on her own, stepped over. See
 //! `docs/superpowers/specs/2026-11-11-quiet-navi-design.md`.
 
+mod forced;
+mod kept;
+
+pub use forced::FORCED;
+pub use kept::{ASKED, ASKED_FLOW, ASKED_PREFIX};
+
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Link};
 
 use crate::flows::{self, Rewrites};
-use crate::known::{EntryName, FlowName, actor, entry, flag, flow, map, scene};
+use crate::known::{EntryName, actor, entry, flow};
 
-/// Entry points that make Navi talk without Link asking, by flow.
-pub const FORCED: [(&FlowName, &[&EntryName]); 14] = [
-    (
-        scene::SY_BANC_CHANGE_ARRIVE,
-        &[
-            flow::GET_STONE_OF_FIRE_ARRIVE_FROM_KOKIRI.entry(),
-            // The ocarina guide on the first walk into Hyrule Field.
-            scene::SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD.entry(),
-        ],
-    ),
-    (
-        flow::NAVI_HINT,
-        &[
-            entry::HINT_DUNGEON_TUTORIAL_EVENT,
-            entry::HINT_TRIAL,
-            flow::NAVI_HINT_SHIELD_HYLIAN.entry(),
-            flow::NAVI_HINT_SHIELD_HYLIAN_BUY_SHOP.entry(),
-            entry::NAVI_HINT_SHIELD_HYLIAN_PLAY_CHECK,
-            entry::NAVI_HINT_SHIELD_HYLIAN_PLAY_CHECK_BUY_SHOP,
-        ],
-    ),
-    (
-        flow::ALL_SAGE,
-        &[
-            flow::NAVI_GUIDE_SHEIK_SPIRIT_TEMPLE.entry(),
-            flow::NAVI_GUIDE_SHEIK_UNDER_WELL.entry(),
-        ],
-    ),
-    (
-        flow::DOOR_OF_TIME,
-        &[
-            flow::DOOR_OF_TIME_GET_OCARINA_OF_TIME_AREA_OUT.entry(),
-            entry::DOOR_OF_TIME_NAVI_REPEAT,
-            entry::DOOR_OF_TIME_ESCAPE,
-        ],
-    ),
-    (
-        flow::GATHERING_TOKEN_GOLD,
-        &[
-            flow::NAVI_GUIDE_GATHERING_TOKEN_GOLD.entry(),
-            flow::NAVI_GUIDE_TOKEN_GOLD_OVER10.entry(),
-        ],
-    ),
-    (
-        flow::GET_STONE_OF_WATER,
-        &[flow::STONE_OF_WATER_ELEVATED_FLOOR_NAVI_TALK.entry()],
-    ),
-    (
-        flow::SAGE_OF_SPIRIT,
-        &[
-            flow::SAGE_OF_SPIRIT_NAVI_CRAWL_TUNNEL.entry(),
-            entry::NAVI_LEAVE_DUNGEON,
-        ],
-    ),
-    (
-        flow::SAGE_OF_FIRE,
-        &[
-            entry::SAGE_OF_FIRE_NAVI_SCORCHING,
-            flag::SAGE_OF_FIRE_NAVI_CRATER_TALK.entry(),
-        ],
-    ),
-    (
-        flow::HOUNTED_WASTELAND_FIELD_RESTART,
-        &[
-            entry::HOUNTED_WASTE_LAND_RESTART_NAVI,
-            flow::HOUNTED_WASTELAND_FIELD_RESTART_TO_ENTRANCE.entry(),
-            flow::HOUNTED_WASTELAND_FIELD_RESTART_TO_CHECKPOINT.entry(),
-        ],
-    ),
-    (
-        flow::SAGE_OF_SPIRIT_RESCUE_CARPENTER,
-        &[entry::WINDOWHINT, entry::WINDOWHINT_1, entry::WINDOWHINT_4],
-    ),
-    (
-        flow::SAGE_OF_WATER,
-        &[
-            entry::WATER_TEMPLE_WATER_LEVEL_CHANGE_NAVI,
-            entry::DEMO_MELODY_GET_WATER_AFTER,
-        ],
-    ),
-    (
-        map::BOTTOM_OF_THE_WELL.flow(),
-        &[
-            entry::SUB_EVENT_GET_GLASS_TRUTH_NAVI_REPEAT,
-            flow::BOTTOM_OF_THE_WELL_GET_GLASS_TRUTH.entry(),
-        ],
-    ),
-    (
-        flow::MINI_GAME_DAMPE_RACE,
-        &[
-            entry::MINI_GAME_DAMPE_RACE_NAVI_REPEAT,
-            flow::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX.entry(),
-        ],
-    ),
-    (
-        flow::FOREST_TEMPLE_GIMMICK,
-        &[
-            entry::FIRST_TIME_BLOCK,
-            entry::FOREST_TEMPLE_ROOM25_FIRST_TIME_BLOCK,
-            entry::SACRED_FOREST_FIRST_TIME_BLOCK,
-        ],
-    ),
-];
+/// Entry points of `flow` that reach a Navi talk in it.
+pub fn nagging(flow: &Flowchart) -> Vec<String> {
+    flow.entry_points
+        .iter()
+        .filter(|ep| {
+            reached(flow, &[ep.name.as_str()])
+                .unwrap_or_default()
+                .into_iter()
+                .any(|e| is_talk(flow, e))
+        })
+        .map(|ep| ep.name.clone())
+        .collect()
+}
 
 /// Steps over every Navi talk the `FORCED` entries reach, and the camera
 /// moves that frame them.
@@ -137,7 +53,6 @@ fn silence(flow: &mut Flowchart, entries: &[&EntryName]) -> Result<()> {
     // With none found she'd still talk.
     let talking = talks.iter().any(|&e| is_talk(flow, e));
     ensure!(talking, "{} has no Navi talk to quiet", flow.name);
-    let end = flows::ending(flow);
     for &at in &talks {
         let to = past(flow, at, &talks)?;
         for link in flow.links_to(at) {
@@ -145,7 +60,10 @@ fn silence(flow: &mut Flowchart, entries: &[&EntryName]) -> Result<()> {
                 // Another talk, itself stepped over.
                 (Link::Next(i), _) if talks.contains(&i) => {}
                 (Link::Branch(..), None) => {
-                    let end = end.context("a case runs a talk last, and nothing ends quietly")?;
+                    // A flow that ends only on its own talk has no quiet
+                    // event to end on: take its own, or fade in and end.
+                    let end =
+                        flows::ending_or_new(flow).unwrap_or_else(|| flows::fade_in(flow, None));
                     flow.link(link, Some(end))?;
                 }
                 _ => flow.link(link, to)?,
@@ -301,6 +219,27 @@ mod tests {
                 .collect();
             assert!(asked.is_empty(), "{name} asks at {asked:?}");
         }
+    }
+
+    /// Quieting answers a question for Link, so a menu he opened goes dead or
+    /// always picks its first row (the bed, Farore's Wind). Only these two
+    /// may be: leaving the training ground, and reading a note he checked.
+    #[test]
+    fn only_these_questions_are_answered_for_link() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let asking: BTreeSet<&str> = FORCED
+            .iter()
+            .filter(|(name, entries)| {
+                let flow = flows::load(&romfs, name).unwrap().unwrap();
+                let reached = reached(&flow, entries).unwrap();
+                reached.into_iter().any(|e| asks(&flow, e))
+            })
+            .map(|(name, _)| name.get())
+            .collect();
+        let answered = [flow::SAGE_OF_SPIRIT.get(), flow::HRL_FIELD_NOTE_00.get()];
+        assert_eq!(asking, BTreeSet::from(answered));
     }
 
     #[test]
